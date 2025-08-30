@@ -23,6 +23,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check if user exists by email (public endpoint)
+  app.post('/api/auth/check-email', async (req, res) => {
+    try {
+      const { email } = req.body;
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      const userExists = await storage.getUserByEmail(email);
+      res.json({ exists: !!userExists });
+    } catch (error) {
+      console.error("Error checking email:", error);
+      res.status(500).json({ message: "Failed to check email" });
+    }
+  });
+
   // Capture consent data after authentication
   app.post('/api/auth/capture-consent', isAuthenticated, async (req: any, res) => {
     try {
