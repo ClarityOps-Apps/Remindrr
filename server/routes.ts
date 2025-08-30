@@ -192,18 +192,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate occurrences
       await generateOccurrences(reminder);
       
-      // For testing: If no Redis, immediately check if notification should be sent
-      if (!process.env.REDIS_URL) {
-        console.log("Testing mode: Checking for immediate notification dispatch");
-        setTimeout(async () => {
-          try {
-            const { handleDueDispatcher } = await import('./services/jobs');
-            await handleDueDispatcher();
-          } catch (error) {
-            console.warn("Failed to dispatch notifications:", error);
-          }
-        }, 1000); // Check 1 second after creation
-      }
       
       // Log interaction
       await storage.createInteraction({
@@ -217,16 +205,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(reminder);
     } catch (error) {
-      console.error("Full error creating reminder:", error);
       if (error.name === 'ZodError') {
         console.error("Validation error creating reminder:", error.errors);
         return res.status(400).json({ 
           message: "Validation error", 
-          errors: error.errors,
-          receivedData: req.body 
+          errors: error.errors
         });
       }
-      res.status(500).json({ message: "Failed to create reminder", error: error.message });
+      console.error("Error creating reminder:", error);
+      res.status(500).json({ message: "Failed to create reminder" });
     }
   });
 

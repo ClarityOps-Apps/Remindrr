@@ -69,10 +69,10 @@ export default function ReminderCard({ reminder, onEdit, onDelete, isDeleting }:
 
   const getStatusColor = () => {
     switch (reminder.status) {
-      case 'active': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'active': return 'bg-accent text-accent-foreground';
       case 'paused': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
-      case 'archived': return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+      case 'archived': return 'bg-muted text-muted-foreground';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
@@ -81,8 +81,8 @@ export default function ReminderCard({ reminder, onEdit, onDelete, isDeleting }:
       <CardContent className="p-4">
         <div className="flex items-start justify-between">
           <div className="flex items-start space-x-4 flex-1">
-            <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900 rounded-full flex items-center justify-center">
-              <span className="text-purple-600 dark:text-purple-400 font-medium">
+            <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center">
+              <span className="text-accent-foreground font-medium">
                 {getInitials(reminder.contact.fullName)}
               </span>
             </div>
@@ -113,11 +113,11 @@ export default function ReminderCard({ reminder, onEdit, onDelete, isDeleting }:
                 
                 <div className="flex items-center gap-4">
                   <span className="flex items-center">
-                    <i className={`fas fa-envelope mr-1 ${reminder.notifyEmail ? 'text-blue-600' : 'text-muted-foreground'}`}></i>
+                    <i className={`fas fa-envelope mr-1 ${reminder.notifyEmail ? 'text-primary' : 'text-muted-foreground'}`}></i>
                     Email
                   </span>
                   <span className="flex items-center">
-                    <i className={`fas fa-sms mr-1 ${reminder.notifySms ? 'text-green-600' : 'text-muted-foreground'}`}></i>
+                    <i className={`fas fa-sms mr-1 ${reminder.notifySms ? 'text-primary' : 'text-muted-foreground'}`}></i>
                     SMS
                   </span>
                 </div>
