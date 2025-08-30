@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Auth() {
   const [location] = useLocation();
@@ -22,8 +23,56 @@ export default function Auth() {
     name: '',
     email: '',
     password: '',
+    countryCode: '+1',
+    phoneNumber: '',
     keepLoggedIn: false
   });
+
+  // Popular country codes with flags and abbreviations
+  const countryCodes = [
+    { code: '+1', country: 'US', flag: '🇺🇸', name: 'United States' },
+    { code: '+1', country: 'CA', flag: '🇨🇦', name: 'Canada' },
+    { code: '+44', country: 'GB', flag: '🇬🇧', name: 'United Kingdom' },
+    { code: '+33', country: 'FR', flag: '🇫🇷', name: 'France' },
+    { code: '+49', country: 'DE', flag: '🇩🇪', name: 'Germany' },
+    { code: '+39', country: 'IT', flag: '🇮🇹', name: 'Italy' },
+    { code: '+34', country: 'ES', flag: '🇪🇸', name: 'Spain' },
+    { code: '+31', country: 'NL', flag: '🇳🇱', name: 'Netherlands' },
+    { code: '+41', country: 'CH', flag: '🇨🇭', name: 'Switzerland' },
+    { code: '+46', country: 'SE', flag: '🇸🇪', name: 'Sweden' },
+    { code: '+47', country: 'NO', flag: '🇳🇴', name: 'Norway' },
+    { code: '+45', country: 'DK', flag: '🇩🇰', name: 'Denmark' },
+    { code: '+358', country: 'FI', flag: '🇫🇮', name: 'Finland' },
+    { code: '+61', country: 'AU', flag: '🇦🇺', name: 'Australia' },
+    { code: '+64', country: 'NZ', flag: '🇳🇿', name: 'New Zealand' },
+    { code: '+81', country: 'JP', flag: '🇯🇵', name: 'Japan' },
+    { code: '+82', country: 'KR', flag: '🇰🇷', name: 'South Korea' },
+    { code: '+86', country: 'CN', flag: '🇨🇳', name: 'China' },
+    { code: '+852', country: 'HK', flag: '🇭🇰', name: 'Hong Kong' },
+    { code: '+65', country: 'SG', flag: '🇸🇬', name: 'Singapore' },
+    { code: '+91', country: 'IN', flag: '🇮🇳', name: 'India' },
+    { code: '+55', country: 'BR', flag: '🇧🇷', name: 'Brazil' },
+    { code: '+52', country: 'MX', flag: '🇲🇽', name: 'Mexico' },
+    { code: '+54', country: 'AR', flag: '🇦🇷', name: 'Argentina' },
+    { code: '+56', country: 'CL', flag: '🇨🇱', name: 'Chile' },
+    { code: '+57', country: 'CO', flag: '🇨🇴', name: 'Colombia' },
+    { code: '+27', country: 'ZA', flag: '🇿🇦', name: 'South Africa' },
+    { code: '+971', country: 'AE', flag: '🇦🇪', name: 'UAE' },
+    { code: '+966', country: 'SA', flag: '🇸🇦', name: 'Saudi Arabia' },
+    { code: '+972', country: 'IL', flag: '🇮🇱', name: 'Israel' },
+    { code: '+90', country: 'TR', flag: '🇹🇷', name: 'Turkey' },
+    { code: '+7', country: 'RU', flag: '🇷🇺', name: 'Russia' },
+    { code: '+380', country: 'UA', flag: '🇺🇦', name: 'Ukraine' },
+    { code: '+48', country: 'PL', flag: '🇵🇱', name: 'Poland' },
+    { code: '+420', country: 'CZ', flag: '🇨🇿', name: 'Czech Republic' },
+    { code: '+36', country: 'HU', flag: '🇭🇺', name: 'Hungary' },
+    { code: '+40', country: 'RO', flag: '🇷🇴', name: 'Romania' },
+    { code: '+30', country: 'GR', flag: '🇬🇷', name: 'Greece' },
+    { code: '+351', country: 'PT', flag: '🇵🇹', name: 'Portugal' },
+    { code: '+32', country: 'BE', flag: '🇧🇪', name: 'Belgium' },
+    { code: '+43', country: 'AT', flag: '🇦🇹', name: 'Austria' },
+    { code: '+353', country: 'IE', flag: '🇮🇪', name: 'Ireland' },
+  ];
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -36,6 +85,11 @@ export default function Auth() {
       localStorage.setItem('smsConsentDate', new Date().toISOString());
     }
     localStorage.setItem('authIntent', activeTab);
+    
+    // Store phone number for signup flow
+    if (activeTab === 'signup' && formData.phoneNumber) {
+      localStorage.setItem('userPhoneNumber', `${formData.countryCode}${formData.phoneNumber}`);
+    }
     
     // Redirect to Replit Auth
     window.location.href = "/api/login";
@@ -128,6 +182,48 @@ export default function Auth() {
               />
             </div>
 
+            {activeTab === 'signup' && (
+              <div>
+                <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
+                  Mobile Phone Number*
+                </Label>
+                <div className="flex mt-1 space-x-2">
+                  <Select
+                    value={formData.countryCode}
+                    onValueChange={(value) => handleInputChange('countryCode', value)}
+                  >
+                    <SelectTrigger className="w-32" data-testid="select-country-code">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {countryCodes.map((country, index) => (
+                        <SelectItem 
+                          key={`${country.code}-${country.country}-${index}`} 
+                          value={country.code}
+                          className="flex items-center"
+                        >
+                          <span className="flex items-center space-x-2">
+                            <span className="text-lg">{country.flag}</span>
+                            <span className="text-xs text-gray-500">{country.country}</span>
+                            <span className="font-mono">{country.code}</span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="123-456-7890"
+                    value={formData.phoneNumber}
+                    onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                    className="flex-1"
+                    data-testid="input-phone-number"
+                  />
+                </div>
+              </div>
+            )}
+
             {activeTab === 'signin' && (
               <div className="flex items-center">
                 <Checkbox
@@ -181,7 +277,7 @@ export default function Auth() {
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={!smsConsent}
+              disabled={!smsConsent || (activeTab === 'signup' && !formData.phoneNumber.trim())}
               data-testid="button-continue"
             >
               {activeTab === 'signin' ? 'Log in' : 'Get started'}

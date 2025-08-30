@@ -27,14 +27,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/auth/capture-consent', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { smsConsent, smsConsentDate } = req.body;
+      const { smsConsent, smsConsentDate, phoneNumber } = req.body;
       const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
       
-      // Update user with consent data
+      // Update user with consent data and phone number
       await storage.updateUserConsent(userId, {
         smsConsentGiven: smsConsent,
         smsConsentDate: smsConsentDate ? new Date(smsConsentDate) : new Date(),
-        smsConsentIpAddress: ipAddress
+        smsConsentIpAddress: ipAddress,
+        phoneNumber: phoneNumber || undefined
       });
       
       res.json({ success: true });

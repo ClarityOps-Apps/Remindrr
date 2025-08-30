@@ -43,6 +43,7 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  phoneNumber: varchar("phone_number"),
   timezone: varchar("timezone").default("America/Los_Angeles"),
   defaultNotifyEmail: boolean("default_notify_email").default(true),
   defaultNotifySms: boolean("default_notify_sms").default(false),
