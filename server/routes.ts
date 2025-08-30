@@ -205,6 +205,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(reminder);
     } catch (error) {
+      console.error("Full error creating reminder:", error);
       if (error.name === 'ZodError') {
         console.error("Validation error creating reminder:", error.errors);
         return res.status(400).json({ 
@@ -213,8 +214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           receivedData: req.body 
         });
       }
-      console.error("Error creating reminder:", error);
-      res.status(500).json({ message: "Failed to create reminder" });
+      res.status(500).json({ message: "Failed to create reminder", error: error.message });
     }
   });
 
