@@ -58,8 +58,8 @@ export default function ContactCard({ contact, onEdit, onDelete, isDeleting }: C
       <CardContent className="p-4">
         <div className="flex items-start justify-between">
           <div className="flex items-start space-x-4">
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-              <span className="text-blue-600 dark:text-blue-400 font-medium" data-testid={`contact-initials-${contact.id}`}>
+            <div className="w-12 h-12 bg-accent rounded-full flex items-center justify-center">
+              <span className="text-accent-foreground font-medium" data-testid={`contact-initials-${contact.id}`}>
                 {getInitials(contact.fullName)}
               </span>
             </div>
