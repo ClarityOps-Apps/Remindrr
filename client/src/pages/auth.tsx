@@ -148,7 +148,7 @@ export default function Auth() {
                   placeholder="Jane Smith"
                   value={formData.name}
                   onChange={(e) => handleInputChange('name', e.target.value)}
-                  className="mt-1"
+                  className="mt-1 bg-white"
                   data-testid="input-name"
                 />
               </div>
@@ -164,7 +164,7 @@ export default function Auth() {
                 placeholder="e.g. jane@company.com"
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
-                className="mt-1"
+                className="mt-1 bg-white"
                 data-testid="input-email"
               />
             </div>
@@ -179,7 +179,7 @@ export default function Auth() {
                 placeholder="••••••••••••"
                 value={formData.password}
                 onChange={(e) => handleInputChange('password', e.target.value)}
-                className="mt-1"
+                className="mt-1 bg-white"
                 data-testid="input-password"
               />
             </div>
@@ -194,7 +194,7 @@ export default function Auth() {
                     value={formData.countryCode}
                     onValueChange={(value) => handleInputChange('countryCode', value)}
                   >
-                    <SelectTrigger className="w-32" data-testid="select-country-code">
+                    <SelectTrigger className="w-32 bg-white" data-testid="select-country-code">
                       <SelectValue>
                         {formData.countryCode && (() => {
                           const selected = countryCodes.find(c => c.value === formData.countryCode);
@@ -229,7 +229,7 @@ export default function Auth() {
                     placeholder="123-456-7890"
                     value={formData.phoneNumber}
                     onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                    className="flex-1"
+                    className="flex-1 bg-white"
                     data-testid="input-phone-number"
                   />
                 </div>
