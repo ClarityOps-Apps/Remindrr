@@ -108,9 +108,6 @@ export default function Landing() {
       <footer className="border-t border-gray-200 bg-white py-6">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
           <div className="flex items-center space-x-2 text-sm text-gray-500 mb-4 md:mb-0">
-            <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-              <span className="text-white text-xs font-bold">R</span>
-            </div>
             <span>© 2025 Remindrr™ a subsidiary of ClarityOps, LLC.</span>
           </div>
           
