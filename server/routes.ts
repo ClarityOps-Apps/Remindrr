@@ -205,11 +205,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(reminder);
     } catch (error) {
-      if (error.name === 'ZodError') {
-        console.error("Validation error creating reminder:", error.errors);
+      if (error instanceof Error && error.name === 'ZodError') {
+        console.error("Validation error creating reminder:", (error as any).errors);
         return res.status(400).json({ 
           message: "Validation error", 
-          errors: error.errors
+          errors: (error as any).errors
         });
       }
       console.error("Error creating reminder:", error);
@@ -382,8 +382,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create fake data for testing
       const testContact = {
         id: 'test',
+        email: null,
         fullName: 'Test Contact',
-        relationshipNature: 'Test relationship'
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        userId: userId,
+        phone: null,
+        relationshipNature: 'Test relationship',
+        importanceReason: null,
+        likes: null,
+        demographics: null,
+        birthday: null,
+        tags: [],
+        notes: null,
+        notesEncrypted: null
       };
       
       const testOccurrence = {
@@ -401,7 +413,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         draftMessage: 'Hi! This is a test message to verify that notifications are working properly.'
       };
       
-      const results = {
+      const results: {
+        email: { success: boolean; error?: string; messageId?: string };
+        sms: { success: boolean; error?: string; messageId?: string };
+      } = {
         email: { success: false, error: 'Email disabled' },
         sms: { success: false, error: 'SMS disabled' }
       };
@@ -413,8 +428,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Test SMS if user has SMS notifications enabled  
-      if (user.defaultNotifySms && user.phone) {
-        console.log('Attempting to send test SMS to:', user.phone);
+      if (user.defaultNotifySms) {
+        console.log('Attempting to send test SMS - user has SMS enabled');
         results.sms = await sendSmsReminder(user, testContact, testOccurrence, testSuggestions);
       }
       
@@ -426,7 +441,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error sending test notification:", error);
-      res.status(500).json({ message: "Failed to send test notification", error: error.message });
+      res.status(500).json({ 
+        message: "Failed to send test notification", 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
@@ -439,7 +457,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Notification dispatch triggered successfully" });
     } catch (error) {
       console.error("Error triggering notifications:", error);
-      res.status(500).json({ message: "Failed to trigger notifications", error: error.message });
+      res.status(500).json({ 
+        message: "Failed to trigger notifications", 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

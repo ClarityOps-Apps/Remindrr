@@ -116,7 +116,7 @@ View more details: ${shortLink || 'ReachBack Dashboard'}
   }
 }
 
-export async function sendSMSReminder(
+export async function sendSmsReminder(
   user: User,
   contact: Contact,
   occurrence: ReminderOccurrence,
