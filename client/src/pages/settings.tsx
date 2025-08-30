@@ -111,7 +111,7 @@ export default function Settings() {
         }
         
         toast({
-          title: email.success || sms.success ? "Partially Successful" : "Test Failed",
+          title: email.success || sms.success ? "Test Partially Successful" : "Test Failed", 
           description: message,
           variant: email.success || sms.success ? "default" : "destructive",
         });
