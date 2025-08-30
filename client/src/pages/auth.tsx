@@ -23,54 +23,55 @@ export default function Auth() {
     name: '',
     email: '',
     password: '',
-    countryCode: '+1',
+    countryCode: '+1-US',
     phoneNumber: '',
     keepLoggedIn: false
   });
 
   // Popular country codes with flags and abbreviations
   const countryCodes = [
-    { code: '+1', country: 'US/CA', flag: '🇺🇸🇨🇦', name: 'US & Canada' },
-    { code: '+44', country: 'GB', flag: '🇬🇧', name: 'United Kingdom' },
-    { code: '+33', country: 'FR', flag: '🇫🇷', name: 'France' },
-    { code: '+49', country: 'DE', flag: '🇩🇪', name: 'Germany' },
-    { code: '+39', country: 'IT', flag: '🇮🇹', name: 'Italy' },
-    { code: '+34', country: 'ES', flag: '🇪🇸', name: 'Spain' },
-    { code: '+31', country: 'NL', flag: '🇳🇱', name: 'Netherlands' },
-    { code: '+41', country: 'CH', flag: '🇨🇭', name: 'Switzerland' },
-    { code: '+46', country: 'SE', flag: '🇸🇪', name: 'Sweden' },
-    { code: '+47', country: 'NO', flag: '🇳🇴', name: 'Norway' },
-    { code: '+45', country: 'DK', flag: '🇩🇰', name: 'Denmark' },
-    { code: '+358', country: 'FI', flag: '🇫🇮', name: 'Finland' },
-    { code: '+61', country: 'AU', flag: '🇦🇺', name: 'Australia' },
-    { code: '+64', country: 'NZ', flag: '🇳🇿', name: 'New Zealand' },
-    { code: '+81', country: 'JP', flag: '🇯🇵', name: 'Japan' },
-    { code: '+82', country: 'KR', flag: '🇰🇷', name: 'South Korea' },
-    { code: '+86', country: 'CN', flag: '🇨🇳', name: 'China' },
-    { code: '+852', country: 'HK', flag: '🇭🇰', name: 'Hong Kong' },
-    { code: '+65', country: 'SG', flag: '🇸🇬', name: 'Singapore' },
-    { code: '+91', country: 'IN', flag: '🇮🇳', name: 'India' },
-    { code: '+55', country: 'BR', flag: '🇧🇷', name: 'Brazil' },
-    { code: '+52', country: 'MX', flag: '🇲🇽', name: 'Mexico' },
-    { code: '+54', country: 'AR', flag: '🇦🇷', name: 'Argentina' },
-    { code: '+56', country: 'CL', flag: '🇨🇱', name: 'Chile' },
-    { code: '+57', country: 'CO', flag: '🇨🇴', name: 'Colombia' },
-    { code: '+27', country: 'ZA', flag: '🇿🇦', name: 'South Africa' },
-    { code: '+971', country: 'AE', flag: '🇦🇪', name: 'UAE' },
-    { code: '+966', country: 'SA', flag: '🇸🇦', name: 'Saudi Arabia' },
-    { code: '+972', country: 'IL', flag: '🇮🇱', name: 'Israel' },
-    { code: '+90', country: 'TR', flag: '🇹🇷', name: 'Turkey' },
-    { code: '+7', country: 'RU', flag: '🇷🇺', name: 'Russia' },
-    { code: '+380', country: 'UA', flag: '🇺🇦', name: 'Ukraine' },
-    { code: '+48', country: 'PL', flag: '🇵🇱', name: 'Poland' },
-    { code: '+420', country: 'CZ', flag: '🇨🇿', name: 'Czech Republic' },
-    { code: '+36', country: 'HU', flag: '🇭🇺', name: 'Hungary' },
-    { code: '+40', country: 'RO', flag: '🇷🇴', name: 'Romania' },
-    { code: '+30', country: 'GR', flag: '🇬🇷', name: 'Greece' },
-    { code: '+351', country: 'PT', flag: '🇵🇹', name: 'Portugal' },
-    { code: '+32', country: 'BE', flag: '🇧🇪', name: 'Belgium' },
-    { code: '+43', country: 'AT', flag: '🇦🇹', name: 'Austria' },
-    { code: '+353', country: 'IE', flag: '🇮🇪', name: 'Ireland' },
+    { code: '+1', country: 'US', flag: '🇺🇸', name: 'United States', value: '+1-US' },
+    { code: '+1', country: 'CA', flag: '🇨🇦', name: 'Canada', value: '+1-CA' },
+    { code: '+44', country: 'GB', flag: '🇬🇧', name: 'United Kingdom', value: '+44-GB' },
+    { code: '+33', country: 'FR', flag: '🇫🇷', name: 'France', value: '+33-FR' },
+    { code: '+49', country: 'DE', flag: '🇩🇪', name: 'Germany', value: '+49-DE' },
+    { code: '+39', country: 'IT', flag: '🇮🇹', name: 'Italy', value: '+39-IT' },
+    { code: '+34', country: 'ES', flag: '🇪🇸', name: 'Spain', value: '+34-ES' },
+    { code: '+31', country: 'NL', flag: '🇳🇱', name: 'Netherlands', value: '+31-NL' },
+    { code: '+41', country: 'CH', flag: '🇨🇭', name: 'Switzerland', value: '+41-CH' },
+    { code: '+46', country: 'SE', flag: '🇸🇪', name: 'Sweden', value: '+46-SE' },
+    { code: '+47', country: 'NO', flag: '🇳🇴', name: 'Norway', value: '+47-NO' },
+    { code: '+45', country: 'DK', flag: '🇩🇰', name: 'Denmark', value: '+45-DK' },
+    { code: '+358', country: 'FI', flag: '🇫🇮', name: 'Finland', value: '+358-FI' },
+    { code: '+61', country: 'AU', flag: '🇦🇺', name: 'Australia', value: '+61-AU' },
+    { code: '+64', country: 'NZ', flag: '🇳🇿', name: 'New Zealand', value: '+64-NZ' },
+    { code: '+81', country: 'JP', flag: '🇯🇵', name: 'Japan', value: '+81-JP' },
+    { code: '+82', country: 'KR', flag: '🇰🇷', name: 'South Korea', value: '+82-KR' },
+    { code: '+86', country: 'CN', flag: '🇨🇳', name: 'China', value: '+86-CN' },
+    { code: '+852', country: 'HK', flag: '🇭🇰', name: 'Hong Kong', value: '+852-HK' },
+    { code: '+65', country: 'SG', flag: '🇸🇬', name: 'Singapore', value: '+65-SG' },
+    { code: '+91', country: 'IN', flag: '🇮🇳', name: 'India', value: '+91-IN' },
+    { code: '+55', country: 'BR', flag: '🇧🇷', name: 'Brazil', value: '+55-BR' },
+    { code: '+52', country: 'MX', flag: '🇲🇽', name: 'Mexico', value: '+52-MX' },
+    { code: '+54', country: 'AR', flag: '🇦🇷', name: 'Argentina', value: '+54-AR' },
+    { code: '+56', country: 'CL', flag: '🇨🇱', name: 'Chile', value: '+56-CL' },
+    { code: '+57', country: 'CO', flag: '🇨🇴', name: 'Colombia', value: '+57-CO' },
+    { code: '+27', country: 'ZA', flag: '🇿🇦', name: 'South Africa', value: '+27-ZA' },
+    { code: '+971', country: 'AE', flag: '🇦🇪', name: 'UAE', value: '+971-AE' },
+    { code: '+966', country: 'SA', flag: '🇸🇦', name: 'Saudi Arabia', value: '+966-SA' },
+    { code: '+972', country: 'IL', flag: '🇮🇱', name: 'Israel', value: '+972-IL' },
+    { code: '+90', country: 'TR', flag: '🇹🇷', name: 'Turkey', value: '+90-TR' },
+    { code: '+7', country: 'RU', flag: '🇷🇺', name: 'Russia', value: '+7-RU' },
+    { code: '+380', country: 'UA', flag: '🇺🇦', name: 'Ukraine', value: '+380-UA' },
+    { code: '+48', country: 'PL', flag: '🇵🇱', name: 'Poland', value: '+48-PL' },
+    { code: '+420', country: 'CZ', flag: '🇨🇿', name: 'Czech Republic', value: '+420-CZ' },
+    { code: '+36', country: 'HU', flag: '🇭🇺', name: 'Hungary', value: '+36-HU' },
+    { code: '+40', country: 'RO', flag: '🇷🇴', name: 'Romania', value: '+40-RO' },
+    { code: '+30', country: 'GR', flag: '🇬🇷', name: 'Greece', value: '+30-GR' },
+    { code: '+351', country: 'PT', flag: '🇵🇹', name: 'Portugal', value: '+351-PT' },
+    { code: '+32', country: 'BE', flag: '🇧🇪', name: 'Belgium', value: '+32-BE' },
+    { code: '+43', country: 'AT', flag: '🇦🇹', name: 'Austria', value: '+43-AT' },
+    { code: '+353', country: 'IE', flag: '🇮🇪', name: 'Ireland', value: '+353-IE' },
   ];
 
   const handleInputChange = (field: string, value: string | boolean) => {
@@ -87,7 +88,9 @@ export default function Auth() {
     
     // Store phone number for signup flow
     if (activeTab === 'signup' && formData.phoneNumber) {
-      localStorage.setItem('userPhoneNumber', `${formData.countryCode}${formData.phoneNumber}`);
+      const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+      const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+      localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
     }
     
     // Redirect to Replit Auth
@@ -192,13 +195,24 @@ export default function Auth() {
                     onValueChange={(value) => handleInputChange('countryCode', value)}
                   >
                     <SelectTrigger className="w-32" data-testid="select-country-code">
-                      <SelectValue />
+                      <SelectValue>
+                        {formData.countryCode && (() => {
+                          const selected = countryCodes.find(c => c.value === formData.countryCode);
+                          return selected ? (
+                            <div className="flex items-center space-x-1">
+                              <span className="text-sm">{selected.flag}</span>
+                              <span className="text-xs text-gray-500">{selected.country}</span>
+                              <span className="font-mono text-xs">{selected.code}</span>
+                            </div>
+                          ) : formData.countryCode;
+                        })()}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
                       {countryCodes.map((country) => (
                         <SelectItem 
-                          key={country.code} 
-                          value={country.code}
+                          key={country.value} 
+                          value={country.value}
                         >
                           <div className="flex items-center space-x-2">
                             <span className="text-lg">{country.flag}</span>
