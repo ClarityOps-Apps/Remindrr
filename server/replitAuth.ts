@@ -150,21 +150,27 @@ export async function setupAuth(app: Express) {
             const smsConsentDate = localStorage.getItem('smsConsentDate');
             
             if (smsConsentGiven) {
-              // Get phone number and send consent data to backend
+              // Get user data and send consent data to backend
               const userPhoneNumber = localStorage.getItem('userPhoneNumber');
+              const userFirstName = localStorage.getItem('userFirstName');
+              const userLastName = localStorage.getItem('userLastName');
               fetch('/api/auth/capture-consent', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   smsConsent: smsConsentGiven,
                   smsConsentDate: smsConsentDate,
-                  phoneNumber: userPhoneNumber
+                  phoneNumber: userPhoneNumber,
+                  firstName: userFirstName,
+                  lastName: userLastName
                 })
               }).then(() => {
                 // Clear localStorage and redirect to dashboard
                 localStorage.removeItem('smsConsentGiven');
                 localStorage.removeItem('smsConsentDate');
                 localStorage.removeItem('userPhoneNumber');
+                localStorage.removeItem('userFirstName');
+                localStorage.removeItem('userLastName');
                 localStorage.removeItem('authIntent');
                 window.location.href = '/dashboard';
               });
