@@ -29,7 +29,7 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserSettings(id: string, settings: Partial<User>): Promise<User>;
-  updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string; phoneNumber?: string }): Promise<User>;
+  updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string; phoneNumber?: string; firstName?: string; lastName?: string }): Promise<User>;
 
   // Contact operations
   getContacts(userId: string, search?: string, tags?: string[]): Promise<ContactWithStats[]>;
@@ -103,7 +103,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string; phoneNumber?: string }): Promise<User> {
+  async updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string; phoneNumber?: string; firstName?: string; lastName?: string }): Promise<User> {
     const updateData: any = {
       smsConsentGiven: consent.smsConsentGiven,
       smsConsentDate: consent.smsConsentDate,
@@ -113,6 +113,12 @@ export class DatabaseStorage implements IStorage {
     
     if (consent.phoneNumber) {
       updateData.phoneNumber = consent.phoneNumber;
+    }
+    if (consent.firstName) {
+      updateData.firstName = consent.firstName;
+    }
+    if (consent.lastName) {
+      updateData.lastName = consent.lastName;
     }
 
     const [user] = await db

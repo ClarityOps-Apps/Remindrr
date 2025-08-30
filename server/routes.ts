@@ -43,7 +43,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/auth/capture-consent', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { smsConsent, smsConsentDate, phoneNumber } = req.body;
+      const { smsConsent, smsConsentDate, phoneNumber, firstName, lastName } = req.body;
       const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
       
       // Update user with consent data and phone number

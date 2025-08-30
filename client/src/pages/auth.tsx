@@ -24,7 +24,8 @@ export default function Auth() {
   const [showMessage, setShowMessage] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [formData, setFormData] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     password: '',
     countryCode: '+1-US',
@@ -161,11 +162,19 @@ export default function Auth() {
     }
     localStorage.setItem('authIntent', activeTab);
     
-    // Store phone number for signup flow
-    if (activeTab === 'signup' && formData.phoneNumber) {
-      const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-      const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-      localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
+    // Store user data for signup flow
+    if (activeTab === 'signup') {
+      if (formData.phoneNumber) {
+        const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+        const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+        localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
+      }
+      if (formData.firstName) {
+        localStorage.setItem('userFirstName', formData.firstName);
+      }
+      if (formData.lastName) {
+        localStorage.setItem('userLastName', formData.lastName);
+      }
     }
     
     // Redirect to Replit Auth
@@ -222,20 +231,38 @@ export default function Auth() {
           {/* Form */}
           <div className="space-y-6">
             {activeTab === 'signup' && (
-              <div>
-                <Label htmlFor="name" className="text-sm font-medium text-gray-700">
-                  Name*
-                </Label>
-                <Input
-                  id="name"
-                  type="text"
-                  placeholder="Jane Smith"
-                  value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  className="mt-1 bg-white"
-                  data-testid="input-name"
-                />
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="firstName" className="text-sm font-medium text-gray-700">
+                      First Name*
+                    </Label>
+                    <Input
+                      id="firstName"
+                      type="text"
+                      placeholder="Jane"
+                      value={formData.firstName}
+                      onChange={(e) => handleInputChange('firstName', e.target.value)}
+                      className="mt-1 bg-white"
+                      data-testid="input-first-name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="lastName" className="text-sm font-medium text-gray-700">
+                      Last Name*
+                    </Label>
+                    <Input
+                      id="lastName"
+                      type="text"
+                      placeholder="Smith"
+                      value={formData.lastName}
+                      onChange={(e) => handleInputChange('lastName', e.target.value)}
+                      className="mt-1 bg-white"
+                      data-testid="input-last-name"
+                    />
+                  </div>
+                </div>
+              </>
             )}
 
             <div>
@@ -378,7 +405,7 @@ export default function Auth() {
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || phoneError)) || isCheckingEmail}
+              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || phoneError || !formData.firstName.trim() || !formData.lastName.trim())) || isCheckingEmail}
               data-testid="button-continue"
             >
               {isCheckingEmail ? 'Checking...' : (activeTab === 'signin' ? 'Log in' : 'Get started')}
