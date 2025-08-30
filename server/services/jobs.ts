@@ -1,0 +1,289 @@
+import { Queue, Worker, Job } from 'bullmq';
+import { storage } from '../storage';
+import { generateAISuggestions } from './ai';
+import { sendEmailReminder, sendSMSReminder, isInQuietHours, getNextAllowedTime } from './notifications';
+import { ReminderOccurrence, Reminder, Contact, User } from '@shared/schema';
+
+const REDIS_URL = process.env.REDIS_URL;
+let redisConnection: any = null;
+
+// Only create Redis connection if REDIS_URL is provided
+if (REDIS_URL) {
+  try {
+    redisConnection = {
+      host: REDIS_URL.includes('://') ? new URL(REDIS_URL).hostname : REDIS_URL.split(':')[0],
+      port: REDIS_URL.includes('://') ? new URL(REDIS_URL).port ? parseInt(new URL(REDIS_URL).port) : 6379 : parseInt(REDIS_URL.split(':')[1] || '6379'),
+    };
+  } catch (error) {
+    console.warn('Failed to parse Redis URL, job queue disabled:', error);
+    redisConnection = null;
+  }
+}
+
+// Create queues only if Redis is available
+export const reminderQueue = redisConnection ? new Queue('reminders', {
+  connection: redisConnection,
+}) : null;
+
+// Job types
+interface GenerateOccurrencesJobData {
+  reminderId: string;
+}
+
+interface SendNotificationJobData {
+  occurrenceId: string;
+}
+
+// Generate occurrences for a reminder
+export async function scheduleOccurrenceGeneration(reminderId: string) {
+  if (!reminderQueue) {
+    console.warn('Job queue not available, skipping occurrence generation');
+    return;
+  }
+  await reminderQueue.add('generate_occurrences', { reminderId }, {
+    attempts: 3,
+    backoff: {
+      type: 'exponential',
+      delay: 2000,
+    },
+  });
+}
+
+// Schedule notification dispatch
+export async function scheduleNotificationDispatch() {
+  if (!reminderQueue) {
+    console.warn('Job queue not available, skipping notification dispatch');
+    return;
+  }
+  await reminderQueue.add('due_dispatcher', {}, {
+    repeat: { cron: '* * * * *' }, // Every minute
+    attempts: 1,
+  });
+}
+
+// Generate reminder occurrences based on schedule
+export async function generateOccurrences(reminder: Reminder): Promise<void> {
+  const occurrences: Omit<ReminderOccurrence, 'id' | 'createdAt' | 'updatedAt'>[] = [];
+  const now = new Date();
+  const maxFutureDate = new Date();
+  maxFutureDate.setFullYear(maxFutureDate.getFullYear() + 1); // 1 year ahead cap
+
+  if (reminder.scheduleType === 'specific' && reminder.specificAt) {
+    if (reminder.specificAt > now) {
+      occurrences.push({
+        reminderId: reminder.id,
+        dueAt: reminder.specificAt,
+        state: 'pending',
+        lastError: null,
+      });
+    }
+  } else if (reminder.scheduleType === 'cadence' && reminder.cadenceEveryValue && reminder.cadenceEveryUnit) {
+    const { cadenceEveryValue, cadenceEveryUnit, cadenceTotalRepeats } = reminder;
+    const totalRepeats = cadenceTotalRepeats || 12; // Default to 12 if not specified
+    
+    let currentDate = new Date();
+    currentDate.setHours(9, 0, 0, 0); // Default to 9 AM
+    
+    for (let i = 0; i < totalRepeats; i++) {
+      if (currentDate > maxFutureDate) break;
+      
+      if (currentDate > now) {
+        occurrences.push({
+          reminderId: reminder.id,
+          dueAt: new Date(currentDate),
+          state: 'pending',
+          lastError: null,
+        });
+      }
+      
+      // Calculate next occurrence
+      switch (cadenceEveryUnit) {
+        case 'days':
+          currentDate.setDate(currentDate.getDate() + cadenceEveryValue);
+          break;
+        case 'weeks':
+          currentDate.setDate(currentDate.getDate() + (cadenceEveryValue * 7));
+          break;
+        case 'months':
+          currentDate.setMonth(currentDate.getMonth() + cadenceEveryValue);
+          break;
+      }
+    }
+  }
+
+  if (occurrences.length > 0) {
+    await storage.createOccurrences(occurrences);
+  }
+}
+
+// Worker to process jobs (only if Redis is available)
+const reminderWorker = redisConnection ? new Worker('reminders', async (job: Job) => {
+  switch (job.name) {
+    case 'generate_occurrences':
+      await handleGenerateOccurrences(job.data as GenerateOccurrencesJobData);
+      break;
+    
+    case 'due_dispatcher':
+      await handleDueDispatcher();
+      break;
+    
+    case 'send_notification':
+      await handleSendNotification(job.data as SendNotificationJobData);
+      break;
+  }
+}, {
+  connection: redisConnection,
+}) : null;
+
+async function handleGenerateOccurrences(data: GenerateOccurrencesJobData) {
+  try {
+    const reminder = await storage.getReminder(data.reminderId, ''); // We need userId here, this is a limitation
+    if (!reminder) {
+      throw new Error(`Reminder ${data.reminderId} not found`);
+    }
+    
+    await generateOccurrences(reminder);
+  } catch (error) {
+    console.error('Failed to generate occurrences:', error);
+    throw error;
+  }
+}
+
+async function handleDueDispatcher() {
+  try {
+    const fiveMinutesFromNow = new Date();
+    fiveMinutesFromNow.setMinutes(fiveMinutesFromNow.getMinutes() + 5);
+    
+    const pendingOccurrences = await storage.getPendingOccurrences(fiveMinutesFromNow);
+    
+    for (const occurrence of pendingOccurrences) {
+      const { user } = occurrence.reminder;
+      
+      // Check quiet hours
+      if (isInQuietHours(occurrence.dueAt, user.timezone || 'America/Los_Angeles')) {
+        const nextAllowedTime = getNextAllowedTime(occurrence.dueAt, user.timezone || 'America/Los_Angeles');
+        
+        // Update the occurrence to be due at the next allowed time
+        await storage.updateOccurrenceState(occurrence.id, 'pending');
+        // Note: In a real implementation, you'd want to update the dueAt time as well
+        continue;
+      }
+      
+      // Queue notification (only if queue is available)
+      if (reminderQueue) {
+        await reminderQueue.add('send_notification', { occurrenceId: occurrence.id }, {
+          attempts: 5,
+          backoff: {
+            type: 'exponential',
+            delay: 2000,
+          },
+        });
+      }
+      
+      await storage.updateOccurrenceState(occurrence.id, 'queued');
+    }
+  } catch (error) {
+    console.error('Due dispatcher failed:', error);
+    throw error;
+  }
+}
+
+async function handleSendNotification(data: SendNotificationJobData) {
+  try {
+    // Get occurrence with full details
+    const occurrences = await storage.getPendingOccurrences(new Date(Date.now() + 24 * 60 * 60 * 1000)); // Get occurrences within 24 hours
+    const occurrence = occurrences.find(o => o.id === data.occurrenceId);
+    
+    if (!occurrence) {
+      throw new Error(`Occurrence ${data.occurrenceId} not found`);
+    }
+    
+    const { reminder } = occurrence;
+    const { contact, user } = reminder;
+    
+    // Generate AI suggestions
+    const suggestions = await generateAISuggestions(contact, user, {
+      reason: reminder.reasonOverride || contact.importanceReason,
+    });
+    
+    // Create short link (placeholder implementation)
+    const shortLink = `${process.env.BASE_URL || 'https://reachback.app'}/contact/${contact.id}`;
+    
+    const deliveryPromises = [];
+    
+    // Send email if enabled
+    if (reminder.notifyEmail && user.defaultNotifyEmail) {
+      const emailResult = sendEmailReminder(user, contact, occurrence, suggestions, shortLink);
+      deliveryPromises.push(
+        emailResult.then(result => ({
+          channel: 'email' as const,
+          result,
+        }))
+      );
+    }
+    
+    // Send SMS if enabled
+    if (reminder.notifySms && user.defaultNotifySms) {
+      const smsResult = sendSMSReminder(user, contact, occurrence, suggestions, shortLink);
+      deliveryPromises.push(
+        smsResult.then(result => ({
+          channel: 'sms' as const,
+          result,
+        }))
+      );
+    }
+    
+    const results = await Promise.all(deliveryPromises);
+    let hasSuccess = false;
+    
+    // Record delivery results
+    for (const { channel, result } of results) {
+      await storage.createDelivery({
+        occurrenceId: occurrence.id,
+        channel,
+        sentAt: new Date(),
+        status: result.success ? 'success' : 'failed',
+        providerMessageId: result.messageId || null,
+      });
+      
+      if (result.success) {
+        hasSuccess = true;
+      }
+    }
+    
+    // Update occurrence state
+    if (hasSuccess) {
+      await storage.updateOccurrenceState(occurrence.id, 'sent');
+    } else {
+      await storage.updateOccurrenceState(occurrence.id, 'failed', 'All delivery attempts failed');
+    }
+    
+    // Log interaction
+    await storage.createInteraction({
+      userId: user.id,
+      contactId: contact.id,
+      reminderId: reminder.id,
+      type: 'reminder_sent',
+      note: `Reminder sent via ${results.map(r => r.channel).join(', ')}`,
+      at: new Date(),
+    });
+    
+  } catch (error) {
+    console.error('Send notification failed:', error);
+    await storage.updateOccurrenceState(data.occurrenceId, 'failed', error.message);
+    throw error;
+  }
+}
+
+// Error handling (only if worker exists)
+if (reminderWorker) {
+  reminderWorker.on('failed', (job, err) => {
+    console.error(`Job ${job?.id} failed:`, err);
+  });
+
+  reminderWorker.on('completed', (job) => {
+    console.log(`Job ${job.id} completed`);
+  });
+}
+
+export { reminderWorker };

@@ -1,0 +1,478 @@
+import {
+  users,
+  contacts,
+  reminders,
+  reminderOccurrences,
+  deliveries,
+  interactions,
+  type User,
+  type UpsertUser,
+  type Contact,
+  type InsertContact,
+  type ContactWithStats,
+  type Reminder,
+  type InsertReminder,
+  type ReminderWithDetails,
+  type ReminderOccurrence,
+  type Delivery,
+  type InsertInteraction,
+  type Interaction,
+  type InteractionWithDetails,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, asc, or, gte, lte, inArray, sql, count } from "drizzle-orm";
+import { encrypt, decrypt } from "./services/encryption";
+
+export interface IStorage {
+  // User operations (required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  updateUserSettings(id: string, settings: Partial<User>): Promise<User>;
+
+  // Contact operations
+  getContacts(userId: string, search?: string, tags?: string[]): Promise<ContactWithStats[]>;
+  getContact(id: string, userId: string): Promise<Contact | undefined>;
+  createContact(contact: InsertContact & { notes?: string }): Promise<Contact>;
+  updateContact(id: string, userId: string, updates: Partial<InsertContact & { notes?: string }>): Promise<Contact>;
+  deleteContact(id: string, userId: string): Promise<void>;
+
+  // Reminder operations
+  getReminders(userId: string, status?: string): Promise<ReminderWithDetails[]>;
+  getReminder(id: string, userId: string): Promise<ReminderWithDetails | undefined>;
+  createReminder(reminder: InsertReminder): Promise<Reminder>;
+  updateReminder(id: string, userId: string, updates: Partial<InsertReminder>): Promise<Reminder>;
+  deleteReminder(id: string, userId: string): Promise<void>;
+
+  // Reminder occurrence operations
+  getUpcomingOccurrences(userId: string, limit?: number): Promise<(ReminderOccurrence & { contact: Contact, reminder: Reminder })[]>;
+  getPendingOccurrences(beforeTime: Date): Promise<(ReminderOccurrence & { reminder: Reminder & { contact: Contact, user: User } })[]>;
+  createOccurrences(occurrences: Omit<ReminderOccurrence, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<void>;
+  updateOccurrenceState(id: string, state: string, error?: string): Promise<void>;
+
+  // Delivery operations
+  createDelivery(delivery: Omit<Delivery, 'id' | 'createdAt'>): Promise<Delivery>;
+
+  // Interaction operations
+  getInteractions(userId: string, contactId?: string, limit?: number): Promise<InteractionWithDetails[]>;
+  createInteraction(interaction: InsertInteraction): Promise<Interaction>;
+
+  // Dashboard stats
+  getDashboardStats(userId: string): Promise<{
+    totalContacts: number;
+    pendingReminders: number;
+    thisWeekReaches: number;
+    streakDays: number;
+  }>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUserSettings(id: string, settings: Partial<User>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...settings, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  // Contact operations
+  async getContacts(userId: string, search?: string, tags?: string[]): Promise<ContactWithStats[]> {
+    let query = db
+      .select({
+        id: contacts.id,
+        userId: contacts.userId,
+        fullName: contacts.fullName,
+        email: contacts.email,
+        phone: contacts.phone,
+        relationshipNature: contacts.relationshipNature,
+        importanceReason: contacts.importanceReason,
+        likes: contacts.likes,
+        demographics: contacts.demographics,
+        birthday: contacts.birthday,
+        tags: contacts.tags,
+        notesEncrypted: contacts.notesEncrypted,
+        createdAt: contacts.createdAt,
+        updatedAt: contacts.updatedAt,
+        lastContactedAt: sql<Date | null>`(
+          SELECT MAX(${interactions.at})
+          FROM ${interactions}
+          WHERE ${interactions.contactId} = ${contacts.id}
+          AND ${interactions.type} = 'reached_out'
+        )`.as("lastContactedAt"),
+        upcomingReminderAt: sql<Date | null>`(
+          SELECT MIN(${reminderOccurrences.dueAt})
+          FROM ${reminderOccurrences}
+          JOIN ${reminders} ON ${reminders.id} = ${reminderOccurrences.reminderId}
+          WHERE ${reminders.contactId} = ${contacts.id}
+          AND ${reminderOccurrences.state} = 'pending'
+          AND ${reminders.status} = 'active'
+        )`.as("upcomingReminderAt"),
+      })
+      .from(contacts)
+      .where(eq(contacts.userId, userId));
+
+    if (search) {
+      query = query.where(
+        or(
+          sql`${contacts.fullName} ILIKE ${`%${search}%`}`,
+          sql`${contacts.email} ILIKE ${`%${search}%`}`,
+        )
+      );
+    }
+
+    if (tags && tags.length > 0) {
+      query = query.where(sql`${contacts.tags} && ${tags}`);
+    }
+
+    const results = await query.orderBy(asc(contacts.fullName));
+    return results;
+  }
+
+  async getContact(id: string, userId: string): Promise<Contact | undefined> {
+    const [contact] = await db
+      .select()
+      .from(contacts)
+      .where(and(eq(contacts.id, id), eq(contacts.userId, userId)));
+    
+    if (contact && contact.notesEncrypted) {
+      // Decrypt notes for display
+      try {
+        const decryptedNotes = decrypt(contact.notesEncrypted);
+        return { ...contact, notes: decryptedNotes } as any;
+      } catch (error) {
+        console.error("Failed to decrypt contact notes:", error);
+      }
+    }
+    
+    return contact;
+  }
+
+  async createContact(contactData: InsertContact & { notes?: string }): Promise<Contact> {
+    const { notes, ...contact } = contactData;
+    let notesEncrypted: Buffer | undefined;
+
+    if (notes) {
+      notesEncrypted = encrypt(notes);
+    }
+
+    const [newContact] = await db
+      .insert(contacts)
+      .values({ ...contact, notesEncrypted })
+      .returning();
+    
+    return newContact;
+  }
+
+  async updateContact(id: string, userId: string, updates: Partial<InsertContact & { notes?: string }>): Promise<Contact> {
+    const { notes, ...contactUpdates } = updates;
+    let updateData = { ...contactUpdates, updatedAt: new Date() };
+
+    if (notes !== undefined) {
+      updateData.notesEncrypted = notes ? encrypt(notes) : null;
+    }
+
+    const [contact] = await db
+      .update(contacts)
+      .set(updateData)
+      .where(and(eq(contacts.id, id), eq(contacts.userId, userId)))
+      .returning();
+    
+    return contact;
+  }
+
+  async deleteContact(id: string, userId: string): Promise<void> {
+    await db
+      .delete(contacts)
+      .where(and(eq(contacts.id, id), eq(contacts.userId, userId)));
+  }
+
+  // Reminder operations
+  async getReminders(userId: string, status: string = "active"): Promise<ReminderWithDetails[]> {
+    const results = await db
+      .select()
+      .from(reminders)
+      .leftJoin(contacts, eq(reminders.contactId, contacts.id))
+      .leftJoin(
+        reminderOccurrences,
+        and(
+          eq(reminderOccurrences.reminderId, reminders.id),
+          eq(reminderOccurrences.state, "pending")
+        )
+      )
+      .where(
+        and(
+          eq(reminders.userId, userId),
+          eq(reminders.status, status as any)
+        )
+      )
+      .orderBy(desc(reminders.createdAt));
+
+    return results.map(({ reminders: reminder, contacts: contact, reminder_occurrences: occurrence }) => ({
+      ...reminder,
+      contact: contact!,
+      nextOccurrence: occurrence || undefined,
+    }));
+  }
+
+  async getReminder(id: string, userId: string): Promise<ReminderWithDetails | undefined> {
+    const [result] = await db
+      .select()
+      .from(reminders)
+      .leftJoin(contacts, eq(reminders.contactId, contacts.id))
+      .leftJoin(
+        reminderOccurrences,
+        and(
+          eq(reminderOccurrences.reminderId, reminders.id),
+          eq(reminderOccurrences.state, "pending")
+        )
+      )
+      .where(
+        and(eq(reminders.id, id), eq(reminders.userId, userId))
+      );
+
+    if (!result) return undefined;
+
+    return {
+      ...result.reminders,
+      contact: result.contacts!,
+      nextOccurrence: result.reminder_occurrences || undefined,
+    };
+  }
+
+  async createReminder(reminder: InsertReminder): Promise<Reminder> {
+    const [newReminder] = await db
+      .insert(reminders)
+      .values(reminder)
+      .returning();
+    
+    return newReminder;
+  }
+
+  async updateReminder(id: string, userId: string, updates: Partial<InsertReminder>): Promise<Reminder> {
+    const [reminder] = await db
+      .update(reminders)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(reminders.id, id), eq(reminders.userId, userId)))
+      .returning();
+    
+    return reminder;
+  }
+
+  async deleteReminder(id: string, userId: string): Promise<void> {
+    await db
+      .delete(reminders)
+      .where(and(eq(reminders.id, id), eq(reminders.userId, userId)));
+  }
+
+  // Reminder occurrence operations
+  async getUpcomingOccurrences(userId: string, limit: number = 10): Promise<(ReminderOccurrence & { contact: Contact, reminder: Reminder })[]> {
+    const results = await db
+      .select()
+      .from(reminderOccurrences)
+      .innerJoin(reminders, eq(reminderOccurrences.reminderId, reminders.id))
+      .innerJoin(contacts, eq(reminders.contactId, contacts.id))
+      .where(
+        and(
+          eq(reminders.userId, userId),
+          eq(reminderOccurrences.state, "pending"),
+          eq(reminders.status, "active")
+        )
+      )
+      .orderBy(asc(reminderOccurrences.dueAt))
+      .limit(limit);
+
+    return results.map(({ reminder_occurrences: occurrence, reminders: reminder, contacts: contact }) => ({
+      ...occurrence,
+      reminder,
+      contact,
+    }));
+  }
+
+  async getPendingOccurrences(beforeTime: Date): Promise<(ReminderOccurrence & { reminder: Reminder & { contact: Contact, user: User } })[]> {
+    const results = await db
+      .select()
+      .from(reminderOccurrences)
+      .innerJoin(reminders, eq(reminderOccurrences.reminderId, reminders.id))
+      .innerJoin(contacts, eq(reminders.contactId, contacts.id))
+      .innerJoin(users, eq(reminders.userId, users.id))
+      .where(
+        and(
+          eq(reminderOccurrences.state, "pending"),
+          lte(reminderOccurrences.dueAt, beforeTime),
+          eq(reminders.status, "active")
+        )
+      )
+      .orderBy(asc(reminderOccurrences.dueAt));
+
+    return results.map(({ reminder_occurrences: occurrence, reminders: reminder, contacts: contact, users: user }) => ({
+      ...occurrence,
+      reminder: {
+        ...reminder,
+        contact,
+        user,
+      },
+    }));
+  }
+
+  async createOccurrences(occurrences: Omit<ReminderOccurrence, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<void> {
+    if (occurrences.length === 0) return;
+    
+    await db.insert(reminderOccurrences).values(occurrences).onConflictDoNothing();
+  }
+
+  async updateOccurrenceState(id: string, state: string, error?: string): Promise<void> {
+    await db
+      .update(reminderOccurrences)
+      .set({
+        state: state as any,
+        lastError: error || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(reminderOccurrences.id, id));
+  }
+
+  // Delivery operations
+  async createDelivery(delivery: Omit<Delivery, 'id' | 'createdAt'>): Promise<Delivery> {
+    const [newDelivery] = await db
+      .insert(deliveries)
+      .values(delivery)
+      .returning();
+    
+    return newDelivery;
+  }
+
+  // Interaction operations
+  async getInteractions(userId: string, contactId?: string, limit: number = 50): Promise<InteractionWithDetails[]> {
+    let query = db
+      .select()
+      .from(interactions)
+      .innerJoin(contacts, eq(interactions.contactId, contacts.id))
+      .leftJoin(reminders, eq(interactions.reminderId, reminders.id))
+      .where(eq(interactions.userId, userId));
+
+    if (contactId) {
+      query = query.where(eq(interactions.contactId, contactId));
+    }
+
+    const results = await query
+      .orderBy(desc(interactions.at))
+      .limit(limit);
+
+    return results.map(({ interactions: interaction, contacts: contact, reminders: reminder }) => ({
+      ...interaction,
+      contact,
+      reminder: reminder || undefined,
+    }));
+  }
+
+  async createInteraction(interaction: InsertInteraction): Promise<Interaction> {
+    const [newInteraction] = await db
+      .insert(interactions)
+      .values(interaction)
+      .returning();
+    
+    return newInteraction;
+  }
+
+  // Dashboard stats
+  async getDashboardStats(userId: string): Promise<{
+    totalContacts: number;
+    pendingReminders: number;
+    thisWeekReaches: number;
+    streakDays: number;
+  }> {
+    const weekAgo = new Date();
+    weekAgo.setDate(weekAgo.getDate() - 7);
+
+    const [contactsCount] = await db
+      .select({ count: count() })
+      .from(contacts)
+      .where(eq(contacts.userId, userId));
+
+    const [pendingCount] = await db
+      .select({ count: count() })
+      .from(reminderOccurrences)
+      .innerJoin(reminders, eq(reminderOccurrences.reminderId, reminders.id))
+      .where(
+        and(
+          eq(reminders.userId, userId),
+          eq(reminderOccurrences.state, "pending"),
+          eq(reminders.status, "active")
+        )
+      );
+
+    const [weekReachesCount] = await db
+      .select({ count: count() })
+      .from(interactions)
+      .where(
+        and(
+          eq(interactions.userId, userId),
+          eq(interactions.type, "reached_out"),
+          gte(interactions.at, weekAgo)
+        )
+      );
+
+    // Calculate streak (simplified - consecutive days with interactions)
+    const recentInteractions = await db
+      .select({
+        date: sql<string>`DATE(${interactions.at})`.as("date"),
+      })
+      .from(interactions)
+      .where(
+        and(
+          eq(interactions.userId, userId),
+          eq(interactions.type, "reached_out")
+        )
+      )
+      .groupBy(sql`DATE(${interactions.at})`)
+      .orderBy(desc(sql`DATE(${interactions.at})`))
+      .limit(30);
+
+    let streakDays = 0;
+    let currentDate = new Date();
+    currentDate.setHours(0, 0, 0, 0);
+
+    for (const interaction of recentInteractions) {
+      const interactionDate = new Date(interaction.date);
+      const diffTime = currentDate.getTime() - interactionDate.getTime();
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays === streakDays) {
+        streakDays++;
+        currentDate.setDate(currentDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+
+    return {
+      totalContacts: contactsCount.count,
+      pendingReminders: pendingCount.count,
+      thisWeekReaches: weekReachesCount.count,
+      streakDays,
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();

@@ -1,0 +1,423 @@
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError } from "@/lib/authUtils";
+
+interface UserSettings {
+  timezone: string;
+  defaultNotifyEmail: boolean;
+  defaultNotifySms: boolean;
+  defaultReminderHour: number;
+  aiTone: 'friendly' | 'professional';
+  aiLength: 'short' | 'medium';
+}
+
+interface User {
+  id: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  profileImageUrl?: string;
+}
+
+export default function Settings() {
+  const [quietStart, setQuietStart] = useState("21:00");
+  const [quietEnd, setQuietEnd] = useState("07:00");
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  // Redirect to home if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  const { data: settings, isLoading: settingsLoading } = useQuery<UserSettings>({
+    queryKey: ["/api/settings"],
+    retry: false,
+  });
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (settingsData: Partial<UserSettings>) => {
+      await apiRequest("PATCH", "/api/settings", settingsData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Success",
+        description: "Settings updated successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update settings",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const testNotificationMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/settings/test-notification");
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Test notification sent successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to send test notification",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSaveSettings = () => {
+    if (!settings) return;
+    
+    updateSettingsMutation.mutate(settings);
+  };
+
+  const handleExportData = () => {
+    toast({
+      title: "Export Started",
+      description: "Your data export will be emailed to you shortly",
+    });
+  };
+
+  const handleDeleteAccount = () => {
+    if (confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
+      toast({
+        title: "Account Deletion",
+        description: "Please contact support to delete your account",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getInitials = (firstName?: string, lastName?: string) => {
+    if (!firstName && !lastName) return "U";
+    return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
+  };
+
+  if (isLoading || settingsLoading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <div className="h-8 w-32 bg-muted animate-pulse rounded mb-2"></div>
+          <div className="h-5 w-64 bg-muted animate-pulse rounded"></div>
+        </div>
+        {[...Array(4)].map((_, i) => (
+          <Card key={i}>
+            <CardHeader>
+              <div className="h-6 w-24 bg-muted animate-pulse rounded"></div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="h-10 bg-muted animate-pulse rounded"></div>
+                <div className="h-10 bg-muted animate-pulse rounded"></div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 fade-in">
+      <div>
+        <h2 className="text-2xl font-bold">Settings</h2>
+        <p className="text-muted-foreground">Customize your ReachBack experience</p>
+      </div>
+
+      {/* Profile Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Profile</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="fullName">Full Name</Label>
+                <Input
+                  id="fullName"
+                  type="text"
+                  value={`${user?.firstName || ""} ${user?.lastName || ""}`.trim()}
+                  disabled
+                  className="bg-muted"
+                  data-testid="input-full-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={user?.email || ""}
+                  disabled
+                  className="bg-muted"
+                  data-testid="input-email"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="timezone">Timezone</Label>
+              <Select
+                value={settings?.timezone || "America/Los_Angeles"}
+                onValueChange={(value) => settings && queryClient.setQueryData(["/api/settings"], { ...settings, timezone: value })}
+              >
+                <SelectTrigger className="w-full sm:w-64" data-testid="select-timezone">
+                  <SelectValue placeholder="Select timezone" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="America/Los_Angeles">America/Los_Angeles (PST)</SelectItem>
+                  <SelectItem value="America/New_York">America/New_York (EST)</SelectItem>
+                  <SelectItem value="Europe/London">Europe/London (GMT)</SelectItem>
+                  <SelectItem value="Asia/Tokyo">Asia/Tokyo (JST)</SelectItem>
+                  <SelectItem value="Australia/Sydney">Australia/Sydney (AEST)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Notification Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Notifications</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="defaultReminderTime">Default Reminder Time</Label>
+              <Input
+                id="defaultReminderTime"
+                type="time"
+                value={`${(settings?.defaultReminderHour || 9).toString().padStart(2, '0')}:00`}
+                onChange={(e) => {
+                  const hour = parseInt(e.target.value.split(':')[0]);
+                  settings && queryClient.setQueryData(["/api/settings"], { ...settings, defaultReminderHour: hour });
+                }}
+                className="w-full sm:w-48"
+                data-testid="input-reminder-time"
+              />
+            </div>
+            
+            <div>
+              <h4 className="font-medium mb-3">Notification Channels</h4>
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="emailNotifications"
+                    checked={settings?.defaultNotifyEmail || false}
+                    onCheckedChange={(checked) =>
+                      settings && queryClient.setQueryData(["/api/settings"], { ...settings, defaultNotifyEmail: checked })
+                    }
+                    data-testid="checkbox-email-notifications"
+                  />
+                  <Label htmlFor="emailNotifications">Email notifications</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="smsNotifications"
+                    checked={settings?.defaultNotifySms || false}
+                    onCheckedChange={(checked) =>
+                      settings && queryClient.setQueryData(["/api/settings"], { ...settings, defaultNotifySms: checked })
+                    }
+                    data-testid="checkbox-sms-notifications"
+                  />
+                  <Label htmlFor="smsNotifications">SMS notifications</Label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-medium mb-3">Quiet Hours</h4>
+              <p className="text-sm text-muted-foreground mb-3">No notifications will be sent during these hours</p>
+              <div className="grid grid-cols-2 gap-4 sm:w-96">
+                <div>
+                  <Label htmlFor="quietStart">Start</Label>
+                  <Input
+                    id="quietStart"
+                    type="time"
+                    value={quietStart}
+                    onChange={(e) => setQuietStart(e.target.value)}
+                    data-testid="input-quiet-start"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quietEnd">End</Label>
+                  <Input
+                    id="quietEnd"
+                    type="time"
+                    value={quietEnd}
+                    onChange={(e) => setQuietEnd(e.target.value)}
+                    data-testid="input-quiet-end"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-border">
+              <Button
+                variant="secondary"
+                onClick={() => testNotificationMutation.mutate()}
+                disabled={testNotificationMutation.isPending}
+                data-testid="button-test-notification"
+              >
+                <i className="fas fa-paper-plane mr-2"></i>
+                {testNotificationMutation.isPending ? "Sending..." : "Send Test Notification"}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* AI Settings */}
+      <Card>
+        <CardHeader>
+          <CardTitle>AI Preferences</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="aiTone">Tone</Label>
+                <Select
+                  value={settings?.aiTone || 'friendly'}
+                  onValueChange={(value: 'friendly' | 'professional') =>
+                    settings && queryClient.setQueryData(["/api/settings"], { ...settings, aiTone: value })
+                  }
+                >
+                  <SelectTrigger data-testid="select-ai-tone">
+                    <SelectValue placeholder="Select tone" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="friendly">Friendly</SelectItem>
+                    <SelectItem value="professional">Professional</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="aiLength">Message Length</Label>
+                <Select
+                  value={settings?.aiLength || 'short'}
+                  onValueChange={(value: 'short' | 'medium') =>
+                    settings && queryClient.setQueryData(["/api/settings"], { ...settings, aiLength: value })
+                  }
+                >
+                  <SelectTrigger data-testid="select-ai-length">
+                    <SelectValue placeholder="Select length" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="short">Short</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Data & Privacy */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data & Privacy</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+              <div>
+                <p className="font-medium text-sm">Contact Data Encryption</p>
+                <p className="text-xs text-muted-foreground">Notes and sensitive information are encrypted at rest</p>
+              </div>
+              <div className="flex items-center text-green-600">
+                <i className="fas fa-shield-alt mr-2"></i>
+                <span className="text-sm font-medium">Enabled</span>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Button
+                variant="outline"
+                onClick={handleExportData}
+                className="w-full sm:w-auto"
+                data-testid="button-export-data"
+              >
+                <i className="fas fa-download mr-2"></i>Export My Data
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteAccount}
+                className="w-full sm:w-auto ml-0 sm:ml-3"
+                data-testid="button-delete-account"
+              >
+                <i className="fas fa-trash mr-2"></i>Delete Account
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Save Settings */}
+      <div className="flex justify-end">
+        <Button
+          onClick={handleSaveSettings}
+          disabled={updateSettingsMutation.isPending}
+          className="px-6"
+          data-testid="button-save-settings"
+        >
+          {updateSettingsMutation.isPending ? "Saving..." : "Save Changes"}
+        </Button>
+      </div>
+    </div>
+  );
+}

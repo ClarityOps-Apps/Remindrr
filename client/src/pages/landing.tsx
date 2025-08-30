@@ -1,0 +1,79 @@
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+export default function Landing() {
+  const handleLogin = () => {
+    window.location.href = "/api/login";
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="w-full max-w-4xl">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl lg:text-6xl font-bold text-primary mb-4">
+            ReachBack
+          </h1>
+          <p className="text-xl text-muted-foreground mb-8">
+            Stay connected with those who matter most
+          </p>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Never lose touch again. ReachBack helps you maintain meaningful relationships 
+            with intelligent reminders, AI-powered suggestions, and seamless outreach management.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6 mb-12">
+          <Card className="hover-lift">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-users text-primary text-xl"></i>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Smart Contact Management</h3>
+              <p className="text-muted-foreground text-sm">
+                Organize your relationships with rich profiles, tags, and interaction history.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover-lift">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-bell text-primary text-xl"></i>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">Intelligent Reminders</h3>
+              <p className="text-muted-foreground text-sm">
+                Set up flexible reminders with specific dates or recurring schedules.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover-lift">
+            <CardContent className="p-6 text-center">
+              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-robot text-primary text-xl"></i>
+              </div>
+              <h3 className="text-lg font-semibold mb-2">AI-Powered Suggestions</h3>
+              <p className="text-muted-foreground text-sm">
+                Get personalized conversation topics and draft messages for every contact.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="text-center">
+          <Button 
+            onClick={handleLogin}
+            size="lg"
+            className="px-8 py-3 text-lg"
+            data-testid="button-login"
+          >
+            Get Started
+          </Button>
+          <p className="text-sm text-muted-foreground mt-4">
+            Sign in with your Replit account to continue
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
