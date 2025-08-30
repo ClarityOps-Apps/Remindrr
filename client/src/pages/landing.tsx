@@ -1,8 +1,17 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function Landing() {
+  const [smsConsent, setSmsConsent] = useState(false);
+
   const handleLogin = () => {
+    // Store consent in localStorage to pass through auth flow
+    if (smsConsent) {
+      localStorage.setItem('smsConsentGiven', 'true');
+      localStorage.setItem('smsConsentDate', new Date().toISOString());
+    }
     window.location.href = "/api/login";
   };
 
@@ -66,9 +75,27 @@ export default function Landing() {
             size="lg"
             className="px-8 py-3 text-lg"
             data-testid="button-login"
+            disabled={!smsConsent}
           >
             Get Started
           </Button>
+          
+          <div className="flex items-center justify-center mt-6 space-x-2">
+            <Checkbox
+              id="smsConsent"
+              checked={smsConsent}
+              onCheckedChange={(checked) => setSmsConsent(checked === true)}
+              data-testid="checkbox-sms-consent"
+            />
+            <label 
+              htmlFor="smsConsent" 
+              className="text-sm text-center cursor-pointer"
+            >
+              I consent to receive SMS from ClarityOps, LLC.<br />
+              Msg & data rates may apply. Reply STOP to unsubscribe.
+            </label>
+          </div>
+          
           <p className="text-sm text-muted-foreground mt-4">
             Sign in with your Replit account to continue
           </p>

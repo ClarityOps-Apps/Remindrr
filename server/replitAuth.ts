@@ -56,14 +56,32 @@ function updateUserSession(
 
 async function upsertUser(
   claims: any,
+  consentData?: {
+    smsConsent: boolean;
+    smsConsentDate?: string;
+    ipAddress?: string;
+  }
 ) {
-  await storage.upsertUser({
+  const userData: any = {
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-  });
+  };
+  
+  // Add consent data if provided
+  if (consentData) {
+    userData.smsConsentGiven = consentData.smsConsent;
+    if (consentData.smsConsent && consentData.smsConsentDate) {
+      userData.smsConsentDate = new Date(consentData.smsConsentDate);
+    }
+    if (consentData.ipAddress) {
+      userData.smsConsentIpAddress = consentData.ipAddress;
+    }
+  }
+  
+  await storage.upsertUser(userData);
 }
 
 export async function setupAuth(app: Express) {
@@ -110,9 +128,47 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
+      successReturnToOrRedirect: "/auth/capture-consent",
       failureRedirect: "/api/login",
     })(req, res, next);
+  });
+
+  // Custom route to capture consent data after successful auth
+  app.get("/auth/capture-consent", (req, res) => {
+    // Redirect to a client-side page that will handle consent capture
+    res.send(`
+      <html>
+        <head><title>Completing Sign In...</title></head>
+        <body>
+          <script>
+            // Get consent data from localStorage
+            const smsConsentGiven = localStorage.getItem('smsConsentGiven') === 'true';
+            const smsConsentDate = localStorage.getItem('smsConsentDate');
+            
+            if (smsConsentGiven) {
+              // Send consent data to backend
+              fetch('/api/auth/capture-consent', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  smsConsent: smsConsentGiven,
+                  smsConsentDate: smsConsentDate
+                })
+              }).then(() => {
+                // Clear localStorage and redirect to home
+                localStorage.removeItem('smsConsentGiven');
+                localStorage.removeItem('smsConsentDate');
+                window.location.href = '/';
+              });
+            } else {
+              // No consent, just redirect
+              window.location.href = '/';
+            }
+          </script>
+          <p>Completing sign in...</p>
+        </body>
+      </html>
+    `);
   });
 
   app.get("/api/logout", (req, res) => {
