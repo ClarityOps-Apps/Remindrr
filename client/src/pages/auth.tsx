@@ -317,25 +317,27 @@ export default function Auth() {
               </div>
             )}
 
-            {/* SMS Consent for both flows */}
-            <div className="flex items-start space-x-2">
-              <Checkbox
-                id="smsConsent"
-                checked={smsConsent}
-                onCheckedChange={(checked) => setSmsConsent(checked === true)}
-                className="mt-1"
-                data-testid="checkbox-sms-consent"
-              />
-              <Label htmlFor="smsConsent" className="text-sm text-gray-600 leading-relaxed">
-                I consent to receive SMS from ClarityOps, LLC. Msg & data rates may apply. Reply STOP to unsubscribe.
-              </Label>
-            </div>
+            {/* SMS Consent - Only for new account creation */}
+            {activeTab === 'signup' && (
+              <div className="flex items-start space-x-2">
+                <Checkbox
+                  id="smsConsent"
+                  checked={smsConsent}
+                  onCheckedChange={(checked) => setSmsConsent(checked === true)}
+                  className="mt-1"
+                  data-testid="checkbox-sms-consent"
+                />
+                <Label htmlFor="smsConsent" className="text-sm text-gray-600 leading-relaxed">
+                  I consent to receive SMS from ClarityOps, LLC. Msg & data rates may apply. Reply STOP to unsubscribe.
+                </Label>
+              </div>
+            )}
 
             <Button
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={!smsConsent || (activeTab === 'signup' && !formData.phoneNumber.trim()) || isCheckingEmail}
+              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim())) || isCheckingEmail}
               data-testid="button-continue"
             >
               {isCheckingEmail ? 'Checking...' : (activeTab === 'signin' ? 'Log in' : 'Get started')}
