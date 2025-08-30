@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Auth() {
   const [location] = useLocation();
@@ -19,6 +20,8 @@ export default function Auth() {
     }
   }, [location]);
   const [smsConsent, setSmsConsent] = useState(false);
+  const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+  const [showMessage, setShowMessage] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -78,7 +81,41 @@ export default function Auth() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleContinueToAuth = () => {
+  const checkEmailExists = async (email: string): Promise<boolean> => {
+    try {
+      const response = await apiRequest('POST', '/api/auth/check-email', { email });
+      const data = await response.json();
+      return data.exists;
+    } catch (error) {
+      console.error('Error checking email:', error);
+      return false;
+    }
+  };
+
+  const handleContinueToAuth = async () => {
+    setShowMessage('');
+    
+    // For login attempts, check if email exists
+    if (activeTab === 'signin' && formData.email) {
+      setIsCheckingEmail(true);
+      try {
+        const emailExists = await checkEmailExists(formData.email);
+        
+        if (!emailExists) {
+          // Email doesn't exist, switch to signup and pre-fill email
+          setActiveTab('signup');
+          setShowMessage('It looks like you don\'t have an account yet. Let\'s create one for you!');
+          setIsCheckingEmail(false);
+          // Update URL to match the tab
+          window.history.pushState({}, '', '/newaccount');
+          return;
+        }
+      } catch (error) {
+        console.error('Error checking email:', error);
+      }
+      setIsCheckingEmail(false);
+    }
+
     // Store consent and form intent in localStorage
     if (smsConsent) {
       localStorage.setItem('smsConsentGiven', 'true');
@@ -119,6 +156,7 @@ export default function Auth() {
                   : 'text-gray-500 hover:text-gray-700'
               }`}
               data-testid="tab-signin"
+              onClick={() => setShowMessage('')}
             >
               Log in
             </a>
@@ -130,10 +168,18 @@ export default function Auth() {
                   : 'text-gray-500 hover:text-gray-700'
               }`}
               data-testid="tab-signup"
+              onClick={() => setShowMessage('')}
             >
               Create account
             </a>
           </div>
+
+          {/* Helper Message */}
+          {showMessage && (
+            <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+              <p className="text-sm text-green-800">{showMessage}</p>
+            </div>
+          )}
 
           {/* Form */}
           <div className="space-y-6">
@@ -289,10 +335,10 @@ export default function Auth() {
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={!smsConsent || (activeTab === 'signup' && !formData.phoneNumber.trim())}
+              disabled={!smsConsent || (activeTab === 'signup' && !formData.phoneNumber.trim()) || isCheckingEmail}
               data-testid="button-continue"
             >
-              {activeTab === 'signin' ? 'Log in' : 'Get started'}
+              {isCheckingEmail ? 'Checking...' : (activeTab === 'signin' ? 'Log in' : 'Get started')}
             </Button>
 
             {activeTab === 'signin' && (
