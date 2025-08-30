@@ -124,10 +124,17 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    const authenticateOptions: any = {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
-    })(req, res, next);
+    };
+
+    // Add login_hint if email is provided in query parameters
+    if (req.query.login_hint) {
+      authenticateOptions.login_hint = req.query.login_hint as string;
+    }
+
+    passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {

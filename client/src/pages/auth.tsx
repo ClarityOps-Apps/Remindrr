@@ -177,8 +177,11 @@ export default function Auth() {
       }
     }
     
-    // Redirect to Replit Auth
-    window.location.href = "/api/login";
+    // Redirect to Replit Auth with login hint if email is provided
+    const loginUrl = formData.email 
+      ? `/api/login?login_hint=${encodeURIComponent(formData.email)}`
+      : "/api/login";
+    window.location.href = loginUrl;
   };
 
   return (
@@ -405,7 +408,7 @@ export default function Auth() {
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || phoneError || !formData.firstName.trim() || !formData.lastName.trim())) || isCheckingEmail}
+              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim())) || isCheckingEmail}
               data-testid="button-continue"
             >
               {isCheckingEmail ? 'Checking...' : (activeTab === 'signin' ? 'Log in' : 'Get started')}
