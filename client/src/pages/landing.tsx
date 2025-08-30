@@ -97,9 +97,6 @@ export default function Landing() {
               </label>
             </div>
             
-            <p className="text-sm text-muted-foreground mt-4">
-              Sign in with your Replit account to continue
-            </p>
           </div>
         </div>
       </div>
