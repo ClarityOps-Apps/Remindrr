@@ -115,18 +115,18 @@ export class DatabaseStorage implements IStorage {
         createdAt: contacts.createdAt,
         updatedAt: contacts.updatedAt,
         lastContactedAt: sql<Date | null>`(
-          SELECT MAX(${interactions.at})
-          FROM ${interactions}
-          WHERE ${interactions.contactId} = ${contacts.id}
-          AND ${interactions.type} = 'reached_out'
+          SELECT MAX(interactions.at)
+          FROM interactions
+          WHERE interactions.contact_id = contacts.id
+          AND interactions.type = 'reached_out'
         )`.as("lastContactedAt"),
         upcomingReminderAt: sql<Date | null>`(
-          SELECT MIN(${reminderOccurrences.dueAt})
-          FROM ${reminderOccurrences}
-          JOIN ${reminders} ON ${reminders.id} = ${reminderOccurrences.reminderId}
-          WHERE ${reminders.contactId} = ${contacts.id}
-          AND ${reminderOccurrences.state} = 'pending'
-          AND ${reminders.status} = 'active'
+          SELECT MIN(reminder_occurrences.due_at)
+          FROM reminder_occurrences
+          JOIN reminders ON reminders.id = reminder_occurrences.reminder_id
+          WHERE reminders.contact_id = contacts.id
+          AND reminder_occurrences.state = 'pending'
+          AND reminders.status = 'active'
         )`.as("upcomingReminderAt"),
       })
       .from(contacts)
