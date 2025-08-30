@@ -28,6 +28,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserSettings(id: string, settings: Partial<User>): Promise<User>;
+  updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string }): Promise<User>;
 
   // Contact operations
   getContacts(userId: string, search?: string, tags?: string[]): Promise<ContactWithStats[]>;
@@ -91,6 +92,20 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db
       .update(users)
       .set({ ...settings, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string }): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        smsConsentGiven: consent.smsConsentGiven,
+        smsConsentDate: consent.smsConsentDate,
+        smsConsentIpAddress: consent.smsConsentIpAddress,
+        updatedAt: new Date(),
+      })
       .where(eq(users.id, id))
       .returning();
     return user;

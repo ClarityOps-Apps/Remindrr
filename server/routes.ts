@@ -23,6 +23,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Capture consent data after authentication
+  app.post('/api/auth/capture-consent', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { smsConsent, smsConsentDate } = req.body;
+      const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
+      
+      // Update user with consent data
+      await storage.updateUserConsent(userId, {
+        smsConsentGiven: smsConsent,
+        smsConsentDate: smsConsentDate ? new Date(smsConsentDate) : new Date(),
+        smsConsentIpAddress: ipAddress
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error capturing consent:", error);
+      res.status(500).json({ message: "Failed to capture consent" });
+    }
+  });
+
   // Dashboard routes
   app.get("/api/dashboard/stats", isAuthenticated, async (req: any, res) => {
     try {

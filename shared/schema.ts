@@ -49,6 +49,9 @@ export const users = pgTable("users", {
   defaultReminderHour: integer("default_reminder_hour").default(9),
   aiTone: aiToneEnum("ai_tone").default("friendly"),
   aiLength: aiLengthEnum("ai_length").default("short"),
+  smsConsentGiven: boolean("sms_consent_given").default(false),
+  smsConsentDate: timestamp("sms_consent_date"),
+  smsConsentIpAddress: varchar("sms_consent_ip_address"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
