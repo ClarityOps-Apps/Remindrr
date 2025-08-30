@@ -211,16 +211,29 @@ export default function Settings() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="fullName">Full Name</Label>
+                <Label htmlFor="firstName">First Name</Label>
                 <Input
-                  id="fullName"
+                  id="firstName"
                   type="text"
-                  value={`${user?.firstName || ""} ${user?.lastName || ""}`.trim()}
-                  disabled
-                  className="bg-muted"
-                  data-testid="input-full-name"
+                  value={settings?.firstName || ""}
+                  onChange={(e) => settings && queryClient.setQueryData(["/api/settings"], { ...settings, firstName: e.target.value })}
+                  placeholder="Enter your first name"
+                  data-testid="input-first-name"
                 />
               </div>
+              <div>
+                <Label htmlFor="lastName">Last Name</Label>
+                <Input
+                  id="lastName"
+                  type="text"
+                  value={settings?.lastName || ""}
+                  onChange={(e) => settings && queryClient.setQueryData(["/api/settings"], { ...settings, lastName: e.target.value })}
+                  placeholder="Enter your last name"
+                  data-testid="input-last-name"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -230,6 +243,18 @@ export default function Settings() {
                   disabled
                   className="bg-muted"
                   data-testid="input-email"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Email cannot be changed</p>
+              </div>
+              <div>
+                <Label htmlFor="phoneNumber">Mobile Phone</Label>
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  value={settings?.phoneNumber || ""}
+                  onChange={(e) => settings && queryClient.setQueryData(["/api/settings"], { ...settings, phoneNumber: e.target.value })}
+                  placeholder="+1-555-123-4567"
+                  data-testid="input-phone-number"
                 />
               </div>
             </div>
