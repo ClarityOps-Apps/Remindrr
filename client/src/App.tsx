@@ -23,7 +23,8 @@ function Router() {
   return (
     <Switch>
       {/* Public routes */}
-      <Route path="/auth" component={Auth} />
+      <Route path="/login" component={Auth} />
+      <Route path="/newaccount" component={Auth} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       

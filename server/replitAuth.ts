@@ -133,7 +133,7 @@ export async function setupAuth(app: Express) {
   app.get("/api/callback", (req, res, next) => {
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/auth/capture-consent",
-      failureRedirect: "/api/login",
+      failureRedirect: "/login",
     })(req, res, next);
   });
 
@@ -159,14 +159,14 @@ export async function setupAuth(app: Express) {
                   smsConsentDate: smsConsentDate
                 })
               }).then(() => {
-                // Clear localStorage and redirect to home
+                // Clear localStorage and redirect to dashboard
                 localStorage.removeItem('smsConsentGiven');
                 localStorage.removeItem('smsConsentDate');
-                window.location.href = '/';
+                window.location.href = '/dashboard';
               });
             } else {
-              // No consent, just redirect
-              window.location.href = '/';
+              // No consent, just redirect to dashboard
+              window.location.href = '/dashboard';
             }
           </script>
           <p>Completing sign in...</p>

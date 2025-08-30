@@ -1,11 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
 export default function Auth() {
+  const [location] = useLocation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
+
+  // Set tab based on URL
+  useEffect(() => {
+    if (location === '/login') {
+      setActiveTab('signin');
+    } else if (location === '/newaccount') {
+      setActiveTab('signup');
+    }
+  }, [location]);
   const [smsConsent, setSmsConsent] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -44,9 +55,9 @@ export default function Auth() {
 
           {/* Tabs */}
           <div className="flex mb-8 border-b border-gray-200">
-            <button
-              onClick={() => setActiveTab('signin')}
-              className={`flex-1 pb-3 text-sm font-medium ${
+            <a
+              href="/login"
+              className={`flex-1 pb-3 text-sm font-medium text-center ${
                 activeTab === 'signin'
                   ? 'text-primary border-b-2 border-primary'
                   : 'text-gray-500 hover:text-gray-700'
@@ -54,10 +65,10 @@ export default function Auth() {
               data-testid="tab-signin"
             >
               Log in
-            </button>
-            <button
-              onClick={() => setActiveTab('signup')}
-              className={`flex-1 pb-3 text-sm font-medium ${
+            </a>
+            <a
+              href="/newaccount"
+              className={`flex-1 pb-3 text-sm font-medium text-center ${
                 activeTab === 'signup'
                   ? 'text-primary border-b-2 border-primary'
                   : 'text-gray-500 hover:text-gray-700'
@@ -65,7 +76,7 @@ export default function Auth() {
               data-testid="tab-signup"
             >
               Create account
-            </button>
+            </a>
           </div>
 
           {/* Form */}
