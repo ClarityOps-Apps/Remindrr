@@ -177,16 +177,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       console.log("Creating reminder with data:", JSON.stringify({...req.body, userId}, null, 2));
       
-      // Temporary: Skip validation to test
-      const validatedData = {
-        ...req.body,
-        userId,
-        // Ensure required fields have defaults
-        scheduleType: req.body.scheduleType || 'specific',
-        notifyEmail: req.body.notifyEmail !== undefined ? req.body.notifyEmail : true,
-        notifySms: req.body.notifySms !== undefined ? req.body.notifySms : false,
-        status: 'active'
-      };
+      // Convert date strings to Date objects
+      const processedData = { ...req.body, userId };
+      if (processedData.specificAt && typeof processedData.specificAt === 'string') {
+        processedData.specificAt = new Date(processedData.specificAt);
+      }
+      
+      const validatedData = insertReminderSchema.parse(processedData);
       
       const reminder = await storage.createReminder(validatedData);
       
