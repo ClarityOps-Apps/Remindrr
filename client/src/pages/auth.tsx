@@ -22,6 +22,7 @@ export default function Auth() {
   const [smsConsent, setSmsConsent] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [showMessage, setShowMessage] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -77,8 +78,45 @@ export default function Auth() {
     { code: '+353', country: 'IE', flag: '🇮🇪', name: 'Ireland', value: '+353-IE' },
   ];
 
+  const validatePhoneNumber = (phone: string): string => {
+    // Remove all non-numeric characters for validation
+    const digitsOnly = phone.replace(/\D/g, '');
+    
+    if (digitsOnly.length === 0) {
+      return '';
+    } else if (digitsOnly.length < 10) {
+      return 'Phone number must be 10 digits';
+    } else if (digitsOnly.length > 10) {
+      return 'Phone number cannot exceed 10 digits';
+    }
+    return '';
+  };
+
+  const formatPhoneNumber = (value: string): string => {
+    // Remove all non-numeric characters
+    const digitsOnly = value.replace(/\D/g, '');
+    
+    // Limit to 10 digits
+    const limitedDigits = digitsOnly.slice(0, 10);
+    
+    // Format as XXX-XXX-XXXX
+    if (limitedDigits.length >= 6) {
+      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3, 6)}-${limitedDigits.slice(6)}`;
+    } else if (limitedDigits.length >= 3) {
+      return `${limitedDigits.slice(0, 3)}-${limitedDigits.slice(3)}`;
+    } else {
+      return limitedDigits;
+    }
+  };
+
   const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    if (field === 'phoneNumber' && typeof value === 'string') {
+      const formattedPhone = formatPhoneNumber(value);
+      setFormData(prev => ({ ...prev, [field]: formattedPhone }));
+      setPhoneError(validatePhoneNumber(formattedPhone));
+    } else {
+      setFormData(prev => ({ ...prev, [field]: value }));
+    }
   };
 
   const checkEmailExists = async (email: string): Promise<boolean> => {
@@ -275,10 +313,13 @@ export default function Auth() {
                     placeholder="123-456-7890"
                     value={formData.phoneNumber}
                     onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                    className="flex-1 bg-white"
+                    className={`flex-1 bg-white ${phoneError ? 'border-red-500' : ''}`}
                     data-testid="input-phone-number"
                   />
                 </div>
+                {phoneError && (
+                  <p className="text-red-500 text-sm mt-1">{phoneError}</p>
+                )}
               </div>
             )}
 
@@ -337,7 +378,7 @@ export default function Auth() {
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim())) || isCheckingEmail}
+              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || phoneError)) || isCheckingEmail}
               data-testid="button-continue"
             >
               {isCheckingEmail ? 'Checking...' : (activeTab === 'signin' ? 'Log in' : 'Get started')}
