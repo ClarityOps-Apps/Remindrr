@@ -111,7 +111,6 @@ export default function Landing() {
           <div className="flex space-x-6 text-sm text-gray-500">
             <a href="/privacy" className="hover:text-gray-700 transition-colors">Privacy Policy</a>
             <a href="/terms" className="hover:text-gray-700 transition-colors">Terms of Service</a>
-            <a href="mailto:admin@clarityops.co" className="hover:text-gray-700 transition-colors">Contact</a>
           </div>
         </div>
       </footer>
