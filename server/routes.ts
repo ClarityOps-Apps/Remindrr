@@ -177,11 +177,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       console.log("Creating reminder with data:", JSON.stringify({...req.body, userId}, null, 2));
       
-      // Convert date strings to Date objects
+      // Convert date strings to Date objects for all timestamp fields
       const processedData = { ...req.body, userId };
-      if (processedData.specificAt && typeof processedData.specificAt === 'string') {
-        processedData.specificAt = new Date(processedData.specificAt);
-      }
+      
+      // Convert all potential timestamp fields
+      ['specificAt', 'createdAt', 'updatedAt'].forEach(field => {
+        if (processedData[field] && typeof processedData[field] === 'string') {
+          processedData[field] = new Date(processedData[field]);
+        }
+      });
+      
+      console.log("Processed data before validation:", JSON.stringify(processedData, (key, value) => {
+        if (value instanceof Date) return `Date(${value.toISOString()})`;
+        return value;
+      }, 2));
       
       const validatedData = insertReminderSchema.parse(processedData);
       
