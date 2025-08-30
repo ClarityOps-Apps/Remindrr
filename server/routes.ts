@@ -175,6 +175,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/reminders", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
+      console.log("Creating reminder with data:", JSON.stringify({...req.body, userId}, null, 2));
       const validatedData = insertReminderSchema.parse({
         ...req.body,
         userId,
