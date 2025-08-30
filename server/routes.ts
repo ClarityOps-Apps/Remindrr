@@ -198,7 +198,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(reminder);
     } catch (error) {
       if (error.name === 'ZodError') {
-        return res.status(400).json({ message: "Validation error", errors: error.errors });
+        console.error("Validation error creating reminder:", error.errors);
+        return res.status(400).json({ 
+          message: "Validation error", 
+          errors: error.errors,
+          receivedData: req.body 
+        });
       }
       console.error("Error creating reminder:", error);
       res.status(500).json({ message: "Failed to create reminder" });
