@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
+import Auth from "@/pages/auth";
 import Privacy from "@/pages/privacy";
 import Terms from "@/pages/terms";
 import Dashboard from "@/pages/dashboard";
@@ -22,6 +23,7 @@ function Router() {
   return (
     <Switch>
       {/* Public routes */}
+      <Route path="/auth" component={Auth} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       
