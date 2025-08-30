@@ -33,7 +33,8 @@ function Router() {
         <Route path="/" component={Landing} />
       ) : (
         <>
-          <Route path="/" component={Dashboard} />
+          <Route path="/" component={() => { window.location.href = "/dashboard"; return null; }} />
+          <Route path="/dashboard" component={Dashboard} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/reminders" component={Reminders} />
           <Route path="/activity" component={Activity} />

@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 const getNavigation = (isAdmin: boolean) => {
   const baseNavigation = [
-    { name: "Dashboard", href: "/", icon: "fas fa-home" },
+    { name: "Dashboard", href: "/dashboard", icon: "fas fa-home" },
     { name: "Contacts", href: "/contacts", icon: "fas fa-users" },
     { name: "Reminders", href: "/reminders", icon: "fas fa-bell" },
     { name: "Activity", href: "/activity", icon: "fas fa-chart-line" },
@@ -87,7 +87,7 @@ export default function MobileHeader() {
           
           <ul className="space-y-2 mb-8">
             {navigation.map((item) => {
-              const isActive = location === item.href || (item.href === "/" && location === "/");
+              const isActive = location === item.href || (item.href === "/dashboard" && (location === "/" || location === "/dashboard"));
               return (
                 <li key={item.name}>
                   <button
