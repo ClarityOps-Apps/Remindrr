@@ -197,6 +197,44 @@ export async function setupAuth(app: Express) {
   });
 }
 
+// Admin permission middleware
+export const isAdmin: RequestHandler = async (req, res, next) => {
+  const user = req.user as any;
+
+  if (!req.isAuthenticated() || !user.expires_at) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (now > user.expires_at) {
+    const refreshToken = user.refresh_token;
+    if (!refreshToken) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    try {
+      const config = await getOidcConfig();
+      const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
+      updateUserSession(user, tokenResponse);
+    } catch (error) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+  }
+
+  // Check if user is admin (only in dev or if specific user in prod)
+  const userId = user.claims.sub;
+  const isDevEnvironment = process.env.NODE_ENV === 'development';
+  const isSuperAdmin = userId === '47071867';
+  
+  if (!isDevEnvironment && !isSuperAdmin) {
+    return res.status(403).json({ message: "Admin access denied" });
+  }
+
+  return next();
+};
+
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 

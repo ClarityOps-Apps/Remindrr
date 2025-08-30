@@ -2,18 +2,27 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 
-const navigation = [
-  { name: "Dashboard", href: "/", icon: "fas fa-home" },
-  { name: "Contacts", href: "/contacts", icon: "fas fa-users" },
-  { name: "Reminders", href: "/reminders", icon: "fas fa-bell" },
-  { name: "Activity", href: "/activity", icon: "fas fa-chart-line" },
-  { name: "Settings", href: "/settings", icon: "fas fa-cog" },
-];
+const getNavigation = (isAdmin: boolean) => {
+  const baseNavigation = [
+    { name: "Dashboard", href: "/", icon: "fas fa-home" },
+    { name: "Contacts", href: "/contacts", icon: "fas fa-users" },
+    { name: "Reminders", href: "/reminders", icon: "fas fa-bell" },
+    { name: "Activity", href: "/activity", icon: "fas fa-chart-line" },
+    { name: "Settings", href: "/settings", icon: "fas fa-cog" },
+  ];
+
+  if (isAdmin) {
+    baseNavigation.push({ name: "Admin", href: "/admin", icon: "fas fa-shield-alt" });
+  }
+
+  return baseNavigation;
+};
 
 export default function MobileHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [location, setLocation] = useLocation();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const navigation = getNavigation(!!isAdmin);
 
   const getInitials = (firstName?: string, lastName?: string) => {
     if (!firstName && !lastName) return "U";
@@ -40,10 +49,10 @@ export default function MobileHeader() {
         >
           <i className="fas fa-bars"></i>
         </button>
-        <h1 className="text-lg font-semibold">ReachBack</h1>
+        <h1 className="text-lg font-semibold">Remindrr™</h1>
         <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
           <span className="text-primary-foreground font-medium text-sm" data-testid="mobile-user-initials">
-            {getInitials(user?.firstName, user?.lastName)}
+            {getInitials((user as any)?.firstName, (user as any)?.lastName)}
           </span>
         </div>
       </header>
@@ -66,7 +75,7 @@ export default function MobileHeader() {
       >
         <div className="p-4">
           <div className="flex items-center justify-between mb-8">
-            <h2 className="text-lg font-semibold">ReachBack</h2>
+            <h2 className="text-lg font-semibold">Remindrr™</h2>
             <button
               onClick={() => setIsMobileMenuOpen(false)}
               className="p-2 hover:bg-muted rounded-lg"
@@ -102,15 +111,15 @@ export default function MobileHeader() {
             <div className="flex items-center space-x-3 mb-4">
               <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
                 <span className="text-primary-foreground font-medium text-sm">
-                  {getInitials(user?.firstName, user?.lastName)}
+                  {getInitials((user as any)?.firstName, (user as any)?.lastName)}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">
-                  {user?.firstName || user?.lastName ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : "User"}
+                  {(user as any)?.firstName || (user as any)?.lastName ? `${(user as any)?.firstName || ""} ${(user as any)?.lastName || ""}`.trim() : "User"}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {user?.email || ""}
+                  {(user as any)?.email || ""}
                 </p>
               </div>
             </div>
