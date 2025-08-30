@@ -14,6 +14,7 @@ import Contacts from "@/pages/contacts";
 import Reminders from "@/pages/reminders";
 import Activity from "@/pages/activity";
 import Settings from "@/pages/settings";
+import Admin from "@/pages/admin";
 import Sidebar from "@/components/layout/sidebar";
 import MobileHeader from "@/components/layout/mobile-header";
 
@@ -37,6 +38,7 @@ function Router() {
           <Route path="/reminders" component={Reminders} />
           <Route path="/activity" component={Activity} />
           <Route path="/settings" component={Settings} />
+          <Route path="/admin" component={Admin} />
         </>
       )}
       <Route component={NotFound} />

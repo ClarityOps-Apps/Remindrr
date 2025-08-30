@@ -31,6 +31,11 @@ export interface IStorage {
   updateUserSettings(id: string, settings: Partial<User>): Promise<User>;
   updateUserConsent(id: string, consent: { smsConsentGiven: boolean; smsConsentDate: Date; smsConsentIpAddress: string; phoneNumber?: string; firstName?: string; lastName?: string }): Promise<User>;
 
+  // Admin operations
+  getAllUsers(limit?: number, offset?: number, search?: string): Promise<{ users: User[]; total: number }>;
+  getUserStats(): Promise<{ totalUsers: number; newUsersThisMonth: number; smsConsentRate: number }>;
+  getUserActivity(userId: string): Promise<any[]>;
+
   // Contact operations
   getContacts(userId: string, search?: string, tags?: string[]): Promise<ContactWithStats[]>;
   getContact(id: string, userId: string): Promise<Contact | undefined>;
@@ -127,6 +132,81 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, id))
       .returning();
     return user;
+  }
+
+  // Admin operations
+  async getAllUsers(limit = 50, offset = 0, search?: string): Promise<{ users: User[]; total: number }> {
+    let baseQuery = db.select().from(users);
+    let countQuery = db.select({ count: count() }).from(users);
+
+    if (search) {
+      const searchCondition = or(
+        sql`${users.firstName} ILIKE ${`%${search}%`}`,
+        sql`${users.lastName} ILIKE ${`%${search}%`}`,
+        sql`${users.email} ILIKE ${`%${search}%`}`
+      );
+      baseQuery = baseQuery.where(searchCondition);
+      countQuery = countQuery.where(searchCondition);
+    }
+
+    const [usersList, totalCount] = await Promise.all([
+      baseQuery
+        .orderBy(desc(users.createdAt))
+        .limit(limit)
+        .offset(offset),
+      countQuery
+    ]);
+
+    return {
+      users: usersList,
+      total: totalCount[0].count
+    };
+  }
+
+  async getUserStats(): Promise<{ totalUsers: number; newUsersThisMonth: number; smsConsentRate: number }> {
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
+    const [totalUsers, newUsersThisMonth, usersWithConsent] = await Promise.all([
+      db.select({ count: count() }).from(users),
+      db.select({ count: count() }).from(users).where(gte(users.createdAt, startOfMonth)),
+      db.select({ count: count() }).from(users).where(eq(users.smsConsentGiven, true))
+    ]);
+
+    const total = totalUsers[0].count;
+    const consentRate = total > 0 ? (usersWithConsent[0].count / total) * 100 : 0;
+
+    return {
+      totalUsers: total,
+      newUsersThisMonth: newUsersThisMonth[0].count,
+      smsConsentRate: Math.round(consentRate * 100) / 100
+    };
+  }
+
+  async getUserActivity(userId: string): Promise<any[]> {
+    // Get user's contact and reminder activity
+    const activity = await db.select({
+      type: sql<string>`'contact_created'`,
+      createdAt: contacts.createdAt,
+      details: sql<string>`'Contact: ' || ${contacts.fullName}`
+    })
+    .from(contacts)
+    .where(eq(contacts.userId, userId))
+    .union(
+      db.select({
+        type: sql<string>`'reminder_created'`,
+        createdAt: reminders.createdAt,
+        details: sql<string>`'Reminder for: ' || ${contacts.fullName}`
+      })
+      .from(reminders)
+      .leftJoin(contacts, eq(reminders.contactId, contacts.id))
+      .where(eq(reminders.userId, userId))
+    )
+    .orderBy(desc(sql`created_at`))
+    .limit(20);
+
+    return activity;
   }
 
   // Contact operations

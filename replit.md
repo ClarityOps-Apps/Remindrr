@@ -1,8 +1,8 @@
 # Overview
 
-ReachBack is a relationship management web application designed to help users maintain meaningful connections through intelligent reminders and AI-powered suggestions. The app combines contact management, scheduled reminders, and AI assistance to ensure users never lose touch with important people in their lives.
+Remindrr™ is a relationship management web application designed to help users maintain meaningful connections through intelligent reminders and AI-powered suggestions. The app combines contact management, scheduled reminders, and AI assistance to ensure users never lose touch with important people in their lives.
 
-The application follows a modern full-stack architecture with a React frontend, Express.js backend, PostgreSQL database with Drizzle ORM, and includes features like authentication, contact management, reminder scheduling, and AI-powered conversation suggestions.
+The application follows a modern full-stack architecture with a React frontend, Express.js backend, PostgreSQL database with Drizzle ORM, and includes features like authentication, contact management, reminder scheduling, AI-powered conversation suggestions, and comprehensive admin management.
 
 # User Preferences
 
@@ -38,6 +38,7 @@ Preferred communication style: Simple, everyday language.
 - **Provider**: Replit Auth using OpenID Connect
 - **Session Management**: Server-side sessions with PostgreSQL storage
 - **Security**: HTTPS assumption, input validation, output escaping, and PII encryption
+- **Admin Access Control**: Role-based permissions restricting admin dashboard to super admin (ID: 47071867) in production, available to all users in development
 
 ## Background Jobs & Notifications
 - **Queue System**: BullMQ for reliable job processing with retry logic
@@ -49,6 +50,13 @@ Preferred communication style: Simple, everyday language.
 - **Provider**: OpenAI API for generating conversation suggestions
 - **Features**: Context-aware suggestions based on contact information and relationship history
 - **Output**: Structured suggestions including conversation topics and draft messages
+
+## Admin Management System
+- **Dashboard**: Comprehensive admin interface with user analytics and management tools
+- **User Directory**: Searchable, paginated list of all users with detailed profile information
+- **Statistics**: Real-time metrics including total users, monthly growth, and SMS consent rates
+- **User Details**: Individual user profiles showing account information, consent status, and activity history
+- **Access Control**: Restricted to authorized super admin in production (garrett@clarityops.co, ID: 47071867)
 
 # External Dependencies
 

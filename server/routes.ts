@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
 import { insertContactSchema, insertReminderSchema, insertInteractionSchema } from "@shared/schema";
 import { generateAISuggestions } from "./services/ai";
 import { scheduleOccurrenceGeneration, generateOccurrences } from "./services/jobs";
@@ -58,6 +58,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error capturing consent:", error);
       res.status(500).json({ message: "Failed to capture consent" });
+    }
+  });
+
+  // Admin routes
+  app.get("/api/admin/users", isAdmin, async (req: any, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const search = req.query.search as string;
+      const offset = (page - 1) * limit;
+
+      const result = await storage.getAllUsers(limit, offset, search);
+      res.json({
+        users: result.users,
+        pagination: {
+          total: result.total,
+          page,
+          limit,
+          totalPages: Math.ceil(result.total / limit)
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/admin/stats", isAdmin, async (req: any, res) => {
+    try {
+      const stats = await storage.getUserStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch stats" });
+    }
+  });
+
+  app.get("/api/admin/users/:userId", isAdmin, async (req: any, res) => {
+    try {
+      const { userId } = req.params;
+      const [user, activity] = await Promise.all([
+        storage.getUser(userId),
+        storage.getUserActivity(userId)
+      ]);
+
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json({ user, activity });
+    } catch (error) {
+      console.error("Error fetching user details:", error);
+      res.status(500).json({ message: "Failed to fetch user details" });
     }
   });
 
