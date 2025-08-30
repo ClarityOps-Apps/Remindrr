@@ -376,12 +376,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
       
-      // This would integrate with the notification service
-      // For now, just return success
-      res.json({ message: "Test notification sent successfully" });
+      // Actually send test notifications
+      const { sendEmailReminder, sendSmsReminder } = await import('./services/notifications');
+      
+      // Create fake data for testing
+      const testContact = {
+        id: 'test',
+        fullName: 'Test Contact',
+        relationshipNature: 'Test relationship'
+      };
+      
+      const testOccurrence = {
+        id: 'test',
+        reminderId: 'test',
+        dueAt: new Date(),
+        status: 'pending' as const,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      
+      const testSuggestions = {
+        whyNow: 'This is a test notification from ReachBack',
+        topics: ['Testing notifications', 'Making sure everything works'],
+        draftMessage: 'Hi! This is a test message to verify that notifications are working properly.'
+      };
+      
+      const results = {
+        email: { success: false, error: 'Email disabled' },
+        sms: { success: false, error: 'SMS disabled' }
+      };
+      
+      // Test email if user has email notifications enabled
+      if (user.defaultNotifyEmail && user.email) {
+        console.log('Attempting to send test email to:', user.email);
+        results.email = await sendEmailReminder(user, testContact, testOccurrence, testSuggestions);
+      }
+      
+      // Test SMS if user has SMS notifications enabled  
+      if (user.defaultNotifySms && user.phone) {
+        console.log('Attempting to send test SMS to:', user.phone);
+        results.sms = await sendSmsReminder(user, testContact, testOccurrence, testSuggestions);
+      }
+      
+      console.log('Test notification results:', results);
+      
+      res.json({ 
+        message: "Test notification completed",
+        results: results
+      });
     } catch (error) {
       console.error("Error sending test notification:", error);
-      res.status(500).json({ message: "Failed to send test notification" });
+      res.status(500).json({ message: "Failed to send test notification", error: error.message });
     }
   });
 
