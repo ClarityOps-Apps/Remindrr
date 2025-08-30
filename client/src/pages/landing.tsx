@@ -12,7 +12,7 @@ export default function Landing() {
       localStorage.setItem('smsConsentGiven', 'true');
       localStorage.setItem('smsConsentDate', new Date().toISOString());
     }
-    window.location.href = "/api/login";
+    window.location.href = "/auth";
   };
 
   return (
