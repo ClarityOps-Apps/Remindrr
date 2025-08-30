@@ -149,7 +149,7 @@ async function handleGenerateOccurrences(data: GenerateOccurrencesJobData) {
   }
 }
 
-async function handleDueDispatcher() {
+export async function handleDueDispatcher() {
   try {
     const fiveMinutesFromNow = new Date();
     fiveMinutesFromNow.setMinutes(fiveMinutesFromNow.getMinutes() + 5);

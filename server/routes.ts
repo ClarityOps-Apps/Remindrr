@@ -175,8 +175,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/reminders", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      console.log("Creating reminder with data:", JSON.stringify({...req.body, userId}, null, 2));
-      
       // Convert date strings to Date objects for all timestamp fields
       const processedData = { ...req.body, userId };
       
@@ -187,17 +185,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
       
-      console.log("Processed data before validation:", JSON.stringify(processedData, (key, value) => {
-        if (value instanceof Date) return `Date(${value.toISOString()})`;
-        return value;
-      }, 2));
-      
       const validatedData = insertReminderSchema.parse(processedData);
       
       const reminder = await storage.createReminder(validatedData);
       
       // Generate occurrences
       await generateOccurrences(reminder);
+      
+      // For testing: If no Redis, immediately check if notification should be sent
+      if (!process.env.REDIS_URL) {
+        console.log("Testing mode: Checking for immediate notification dispatch");
+        setTimeout(async () => {
+          try {
+            const { handleDueDispatcher } = await import('./services/jobs');
+            await handleDueDispatcher();
+          } catch (error) {
+            console.warn("Failed to dispatch notifications:", error);
+          }
+        }, 1000); // Check 1 second after creation
+      }
       
       // Log interaction
       await storage.createInteraction({
@@ -389,6 +395,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error sending test notification:", error);
       res.status(500).json({ message: "Failed to send test notification" });
+    }
+  });
+
+  // Test endpoint for triggering notifications manually (development only)
+  app.post("/api/test/trigger-notifications", isAuthenticated, async (req: any, res) => {
+    try {
+      console.log("Manually triggering notification dispatch...");
+      const { handleDueDispatcher } = await import('./services/jobs');
+      await handleDueDispatcher();
+      res.json({ message: "Notification dispatch triggered successfully" });
+    } catch (error) {
+      console.error("Error triggering notifications:", error);
+      res.status(500).json({ message: "Failed to trigger notifications", error: error.message });
     }
   });
 
