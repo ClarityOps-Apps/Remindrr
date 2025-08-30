@@ -30,8 +30,7 @@ export default function Auth() {
 
   // Popular country codes with flags and abbreviations
   const countryCodes = [
-    { code: '+1', country: 'US', flag: '🇺🇸', name: 'United States' },
-    { code: '+1', country: 'CA', flag: '🇨🇦', name: 'Canada' },
+    { code: '+1', country: 'US/CA', flag: '🇺🇸🇨🇦', name: 'US & Canada' },
     { code: '+44', country: 'GB', flag: '🇬🇧', name: 'United Kingdom' },
     { code: '+33', country: 'FR', flag: '🇫🇷', name: 'France' },
     { code: '+49', country: 'DE', flag: '🇩🇪', name: 'Germany' },
@@ -196,17 +195,16 @@ export default function Auth() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
-                      {countryCodes.map((country, index) => (
+                      {countryCodes.map((country) => (
                         <SelectItem 
-                          key={`${country.code}-${country.country}-${index}`} 
+                          key={country.code} 
                           value={country.code}
-                          className="flex items-center"
                         >
-                          <span className="flex items-center space-x-2">
+                          <div className="flex items-center space-x-2">
                             <span className="text-lg">{country.flag}</span>
                             <span className="text-xs text-gray-500">{country.country}</span>
                             <span className="font-mono">{country.code}</span>
-                          </span>
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
