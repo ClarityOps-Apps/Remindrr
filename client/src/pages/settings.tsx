@@ -88,13 +88,39 @@ export default function Settings() {
 
   const testNotificationMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/settings/test-notification");
+      const response = await apiRequest("POST", "/api/settings/test-notification");
+      return response;
     },
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Test notification sent successfully",
-      });
+    onSuccess: (data: any) => {
+      console.log("Test notification results:", data);
+      
+      if (data.results) {
+        const { email, sms } = data.results;
+        let message = "Test notification completed:\n";
+        
+        if (email.success) {
+          message += "✓ Email sent successfully\n";
+        } else {
+          message += `✗ Email failed: ${email.error}\n`;
+        }
+        
+        if (sms.success) {
+          message += "✓ SMS sent successfully";
+        } else {
+          message += `✗ SMS failed: ${sms.error}`;
+        }
+        
+        toast({
+          title: email.success || sms.success ? "Partially Successful" : "Test Failed",
+          description: message,
+          variant: email.success || sms.success ? "default" : "destructive",
+        });
+      } else {
+        toast({
+          title: "Success",
+          description: "Test notification sent successfully",
+        });
+      }
     },
     onError: (error) => {
       if (isUnauthorizedError(error)) {
@@ -108,9 +134,10 @@ export default function Settings() {
         }, 500);
         return;
       }
+      console.error("Test notification error:", error);
       toast({
         title: "Error",
-        description: "Failed to send test notification",
+        description: `Failed to send test notification: ${error.message || 'Unknown error'}`,
         variant: "destructive",
       });
     },
@@ -306,15 +333,23 @@ export default function Settings() {
             </div>
 
             <div className="pt-4 border-t border-border">
-              <Button
-                variant="secondary"
-                onClick={() => testNotificationMutation.mutate()}
-                disabled={testNotificationMutation.isPending}
-                data-testid="button-test-notification"
-              >
-                <i className="fas fa-paper-plane mr-2"></i>
-                {testNotificationMutation.isPending ? "Sending..." : "Send Test Notification"}
-              </Button>
+              <div className="space-y-3">
+                <div>
+                  <h4 className="font-medium mb-2">Test Notifications</h4>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Send a test notification immediately to verify your notification settings are working correctly.
+                  </p>
+                </div>
+                <Button
+                  onClick={() => testNotificationMutation.mutate()}
+                  disabled={testNotificationMutation.isPending}
+                  data-testid="button-test-notification"
+                  className="w-full sm:w-auto"
+                >
+                  <i className="fas fa-paper-plane mr-2"></i>
+                  {testNotificationMutation.isPending ? "Sending Test..." : "Send Test Notification"}
+                </Button>
+              </div>
             </div>
           </div>
         </CardContent>

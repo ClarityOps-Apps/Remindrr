@@ -1,7 +1,7 @@
 import { Queue, Worker, Job } from 'bullmq';
 import { storage } from '../storage';
 import { generateAISuggestions } from './ai';
-import { sendEmailReminder, sendSMSReminder, isInQuietHours, getNextAllowedTime } from './notifications';
+import { sendEmailReminder, sendSmsReminder, isInQuietHours, getNextAllowedTime } from './notifications';
 import { ReminderOccurrence, Reminder, Contact, User } from '@shared/schema';
 
 const REDIS_URL = process.env.REDIS_URL;
@@ -224,7 +224,7 @@ async function handleSendNotification(data: SendNotificationJobData) {
     
     // Send SMS if enabled
     if (reminder.notifySms && user.defaultNotifySms) {
-      const smsResult = sendSMSReminder(user, contact, occurrence, suggestions, shortLink);
+      const smsResult = sendSmsReminder(user, contact, occurrence, suggestions, shortLink);
       deliveryPromises.push(
         smsResult.then(result => ({
           channel: 'sms' as const,
