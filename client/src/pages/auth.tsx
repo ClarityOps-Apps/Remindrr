@@ -20,7 +20,6 @@ export default function Auth() {
     }
   }, [location]);
   const [smsConsent, setSmsConsent] = useState(false);
-  const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [showMessage, setShowMessage] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [formData, setFormData] = useState({
@@ -120,41 +119,10 @@ export default function Auth() {
     }
   };
 
-  const checkEmailExists = async (email: string): Promise<boolean> => {
-    try {
-      const response = await apiRequest('POST', '/api/auth/check-email', { email });
-      const data = await response.json();
-      return data.exists;
-    } catch (error) {
-      console.error('Error checking email:', error);
-      return false;
-    }
-  };
 
   const handleContinueToAuth = async () => {
     setShowMessage('');
     
-    // For login attempts, check if email exists
-    if (activeTab === 'signin' && formData.email) {
-      setIsCheckingEmail(true);
-      try {
-        const emailExists = await checkEmailExists(formData.email);
-        
-        if (!emailExists) {
-          // Email doesn't exist, switch to signup and pre-fill email
-          setActiveTab('signup');
-          setShowMessage('It looks like you don\'t have an account yet. Let\'s create one for you!');
-          setIsCheckingEmail(false);
-          // Update URL to match the tab
-          window.history.pushState({}, '', '/newaccount');
-          return;
-        }
-      } catch (error) {
-        console.error('Error checking email:', error);
-      }
-      setIsCheckingEmail(false);
-    }
-
     // Store consent and form intent in localStorage
     if (smsConsent) {
       localStorage.setItem('smsConsentGiven', 'true');
@@ -408,10 +376,10 @@ export default function Auth() {
               onClick={handleContinueToAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={(activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim())) || isCheckingEmail}
+              disabled={activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim())}
               data-testid="button-continue"
             >
-              {isCheckingEmail ? 'Checking...' : (activeTab === 'signin' ? 'Log in' : 'Get started')}
+              {activeTab === 'signin' ? 'Log in' : 'Get started'}
             </Button>
 
             {activeTab === 'signin' && (
