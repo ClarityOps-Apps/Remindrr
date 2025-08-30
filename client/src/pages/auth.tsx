@@ -100,7 +100,7 @@ export default function Auth() {
   return (
     <div className="min-h-screen bg-background flex">
       {/* Left side - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-8" style={{backgroundColor: '#FBFBFB'}}>
         <div className="w-full max-w-md">
           {/* Logo */}
           <div className="mb-8">
