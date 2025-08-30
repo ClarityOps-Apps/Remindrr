@@ -20,7 +20,7 @@ export default function Landing() {
       <div className="w-full max-w-4xl">
         <div className="text-center mb-12">
           <h1 className="text-4xl lg:text-6xl font-bold text-primary mb-4">
-            Remindrr<span className="text-2xl lg:text-3xl">™</span>
+            Remindrr<span className="text-2xl lg:text-3xl align-super relative -top-2">™</span>
           </h1>
           <p className="text-xl text-muted-foreground mb-8">
             Stay connected with those who matter most
