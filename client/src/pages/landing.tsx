@@ -108,7 +108,7 @@ export default function Landing() {
       <footer className="border-t border-gray-200 bg-white py-6">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
           <div className="flex items-center space-x-2 text-sm text-gray-500 mb-4 md:mb-0">
-            <span>© 2025 Remindrr™ a subsidiary of ClarityOps, LLC.</span>
+            <span>© 2025 Remindrr™ a subsidiary of <a href="https://clarityops.co/" target="_blank" rel="noopener noreferrer" className="hover:text-gray-700 transition-colors">ClarityOps, LLC</a>.</span>
           </div>
           
           <div className="flex space-x-6 text-sm text-gray-500">
