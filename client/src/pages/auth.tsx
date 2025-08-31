@@ -156,13 +156,43 @@ export default function Auth() {
         
         const result = await signup(formData.email, formData.password, formData.firstName, formData.lastName);
         if (result.success) {
-          // Store user data for post-signup processing
-          if (formData.phoneNumber && smsConsent) {
-            localStorage.setItem('smsConsentGiven', 'true');
-            localStorage.setItem('smsConsentDate', new Date().toISOString());
-            const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-            const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-            localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
+          // Capture SMS consent data to database
+          if (smsConsent) {
+            try {
+              // Get user's ID token for API call
+              const token = await result.user.getIdToken();
+              
+              // Prepare phone number if provided
+              let phoneNumber = null;
+              if (formData.phoneNumber && formData.phoneNumber.trim()) {
+                const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+                const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+                phoneNumber = `${phoneCode}${formData.phoneNumber.replace(/\D/g, '')}`;
+              }
+              
+              // Send consent data to backend
+              const response = await fetch('/api/auth/capture-consent', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  smsConsent: true,
+                  smsConsentDate: new Date().toISOString(),
+                  phoneNumber: phoneNumber,
+                  firstName: formData.firstName,
+                  lastName: formData.lastName,
+                }),
+              });
+              
+              if (!response.ok) {
+                console.error('Failed to capture consent:', await response.text());
+              }
+            } catch (consentError) {
+              console.error('Error capturing consent:', consentError);
+              // Don't fail the signup if consent capture fails
+            }
           }
           
           toast({
@@ -417,6 +447,65 @@ export default function Auth() {
                     data-testid="input-password"
                   />
                 </div>
+
+                {/* Phone number field for email signup (optional) */}
+                {activeTab === 'signup' && (
+                  <div>
+                    <Label htmlFor="emailPhoneNumber" className="text-sm font-medium text-gray-700">
+                      Mobile Phone Number (optional)
+                    </Label>
+                    <p className="text-xs text-gray-500 mb-2">
+                      Provide your phone number to receive SMS reminder notifications
+                    </p>
+                    <div className="flex mt-1 space-x-2">
+                      <Select
+                        value={formData.countryCode}
+                        onValueChange={(value) => handleInputChange('countryCode', value)}
+                      >
+                        <SelectTrigger className="w-32 bg-white" data-testid="select-country-code-email">
+                          <SelectValue>
+                            {formData.countryCode && (() => {
+                              const selected = countryCodes.find(c => c.value === formData.countryCode);
+                              return selected ? (
+                                <div className="flex items-center space-x-1">
+                                  <span className="text-sm">{selected.flag}</span>
+                                  <span className="text-xs text-gray-500">{selected.country}</span>
+                                  <span className="font-mono text-xs">{selected.code}</span>
+                                </div>
+                              ) : formData.countryCode;
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent className="max-h-60">
+                          {countryCodes.map((country) => (
+                            <SelectItem 
+                              key={country.value} 
+                              value={country.value}
+                            >
+                              <div className="flex items-center space-x-2">
+                                <span className="text-lg">{country.flag}</span>
+                                <span className="text-xs text-gray-500">{country.country}</span>
+                                <span className="font-mono">{country.code}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        id="emailPhoneNumber"
+                        type="text"
+                        placeholder="555-123-4567"
+                        value={formData.phoneNumber}
+                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                        className="flex-1 bg-white"
+                        data-testid="input-phone-email"
+                      />
+                    </div>
+                    {phoneError && (
+                      <p className="text-red-500 text-xs mt-1">{phoneError}</p>
+                    )}
+                  </div>
+                )}
               </>
             )}
 
@@ -590,8 +679,8 @@ export default function Auth() {
               </div>
             )}
 
-            {/* SMS Consent - Only for signup with phone or email with phone number */}
-            {activeTab === 'signup' && (authMethod === 'phone' || (authMethod === 'email' && formData.phoneNumber.trim())) && (
+            {/* SMS Consent - For all signup methods */}
+            {activeTab === 'signup' && (
               <div className="flex items-start space-x-2">
                 <Checkbox
                   id="smsConsent"
@@ -618,8 +707,7 @@ export default function Auth() {
                 (authMethod === 'phone' && verificationStep === 'phone' && (!formData.phoneNumber.trim() || Boolean(phoneError))) ||
                 (authMethod === 'phone' && verificationStep === 'code' && !verificationCode.trim()) ||
                 (activeTab === 'signup' && (!formData.firstName.trim() || !formData.lastName.trim())) ||
-                (activeTab === 'signup' && authMethod === 'phone' && !smsConsent) ||
-                (activeTab === 'signup' && authMethod === 'email' && formData.phoneNumber.trim() && !smsConsent)
+                (activeTab === 'signup' && !smsConsent)
               }
               data-testid="button-continue"
             >
