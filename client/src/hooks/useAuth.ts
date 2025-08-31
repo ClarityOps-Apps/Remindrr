@@ -140,8 +140,10 @@ export function useAuth() {
         title: 'Logged Out',
         description: 'You have been successfully logged out',
       });
-      // Force redirect to root URL after logout
-      window.location.href = '/';
+      // Use setTimeout to allow state to update before redirect
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 100);
     } catch (error) {
       console.error('Logout error:', error);
       toast({

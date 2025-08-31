@@ -25,28 +25,22 @@ function Router() {
 
   return (
     <Switch>
-      {/* Public routes */}
+      {/* Public routes - always available */}
       <Route path="/auth" component={Auth} />
       <Route path="/login" component={Auth} />
       <Route path="/newaccount" component={Auth} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
-      
-      {/* Email verification routes */}
       <Route path="/verify-email-action" component={VerifyEmailAction} />
+      
+      {/* Email verification route for authenticated users */}
       {isAuthenticated && !isEmailVerified && (
         <Route path="/verify-email" component={VerifyEmail} />
       )}
       
-      {isLoading ? (
-        <Route path="/" component={() => <div>Loading...</div>} />
-      ) : !isAuthenticated ? (
-        <Route path="/" component={Landing} />
-      ) : !isEmailVerified ? (
-        <Route path="/" component={VerifyEmail} />
-      ) : (
+      {/* Protected routes for fully authenticated users */}
+      {isAuthenticated && isEmailVerified && (
         <>
-          <Route path="/" component={Dashboard} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/reminders" component={Reminders} />
@@ -55,6 +49,23 @@ function Router() {
           <Route path="/admin" component={Admin} />
         </>
       )}
+      
+      {/* Root route handling */}
+      <Route path="/">
+        {() => {
+          if (isLoading) {
+            return <div>Loading...</div>;
+          } else if (!isAuthenticated) {
+            return <Landing />;
+          } else if (!isEmailVerified) {
+            return <VerifyEmail />;
+          } else {
+            return <Dashboard />;
+          }
+        }}
+      </Route>
+      
+      {/* 404 route - only for unmatched paths */}
       <Route component={NotFound} />
     </Switch>
   );
