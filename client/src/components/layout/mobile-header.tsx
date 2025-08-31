@@ -21,7 +21,7 @@ const getNavigation = (isAdmin: boolean) => {
 export default function MobileHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [location, setLocation] = useLocation();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const navigation = getNavigation(!!isAdmin);
 
   const getInitials = (firstName?: string, lastName?: string) => {
@@ -29,8 +29,9 @@ export default function MobileHeader() {
     return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
   };
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    await logout();
+    setLocation('/');
   };
 
   const handleNavClick = (href: string) => {
