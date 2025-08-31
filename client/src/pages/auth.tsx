@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function Auth() {
   const [location, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
-  const { login, signup, isLoading } = useAuth();
+  const { login, signup, resetPassword, isLoading } = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -482,9 +482,24 @@ export default function Auth() {
 
             {activeTab === 'signin' && (
               <div className="text-center">
-                <a href="#" className="text-sm text-gray-500 hover:text-gray-700">
+                <button 
+                  type="button"
+                  onClick={async () => {
+                    if (formData.email.trim()) {
+                      await resetPassword(formData.email);
+                    } else {
+                      toast({
+                        title: 'Email Required',
+                        description: 'Please enter your email address first, then click forgot password.',
+                        variant: 'destructive',
+                      });
+                    }
+                  }}
+                  className="text-sm text-gray-500 hover:text-gray-700 underline"
+                  data-testid="button-forgot-password"
+                >
                   I forgot my password
-                </a>
+                </button>
               </div>
             )}
 
