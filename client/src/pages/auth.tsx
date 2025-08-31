@@ -5,11 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Auth() {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
+  const { login, signup, isLoading } = useAuth();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Set tab based on URL
   useEffect(() => {
@@ -120,38 +124,64 @@ export default function Auth() {
   };
 
 
-  const handleContinueToAuth = async () => {
+  const handleAuth = async () => {
     setShowMessage('');
+    setIsSubmitting(true);
     
-    // Store consent and form intent in localStorage
-    if (smsConsent) {
-      localStorage.setItem('smsConsentGiven', 'true');
-      localStorage.setItem('smsConsentDate', new Date().toISOString());
+    try {
+      if (activeTab === 'signin') {
+        // Handle login
+        const result = await login(formData.email, formData.password);
+        if (result.success) {
+          toast({
+            title: 'Welcome back!',
+            description: 'You have been successfully logged in.',
+          });
+          setLocation('/dashboard');
+        }
+      } else {
+        // Handle signup
+        if (!formData.firstName.trim() || !formData.lastName.trim()) {
+          toast({
+            title: 'Missing Information',
+            description: 'Please enter your first and last name.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        
+        if (!smsConsent || !formData.phoneNumber.trim() || phoneError) {
+          toast({
+            title: 'Missing Information',
+            description: 'Please provide phone number and SMS consent.',
+            variant: 'destructive',
+          });
+          return;
+        }
+        
+        const result = await signup(formData.email, formData.password, formData.firstName, formData.lastName);
+        if (result.success) {
+          // Store consent and user data for post-signup processing
+          localStorage.setItem('smsConsentGiven', 'true');
+          localStorage.setItem('smsConsentDate', new Date().toISOString());
+          if (formData.phoneNumber) {
+            const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+            const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+            localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
+          }
+          
+          toast({
+            title: 'Account Created!',
+            description: 'Welcome to Remindrr™! Your account has been created successfully.',
+          });
+          setLocation('/dashboard');
+        }
+      }
+    } catch (error) {
+      console.error('Authentication error:', error);
+    } finally {
+      setIsSubmitting(false);
     }
-    localStorage.setItem('authIntent', activeTab);
-    
-    // Store user data for signup flow
-    if (activeTab === 'signup') {
-      if (formData.phoneNumber) {
-        const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-        const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-        localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
-      }
-      if (formData.firstName) {
-        localStorage.setItem('userFirstName', formData.firstName);
-      }
-      if (formData.lastName) {
-        localStorage.setItem('userLastName', formData.lastName);
-      }
-    }
-    
-    // Redirect to Replit Auth with login hint if email is provided
-    // Use different endpoints for login vs signup
-    const authEndpoint = activeTab === 'signup' ? '/api/signup' : '/api/login';
-    const authUrl = formData.email 
-      ? `${authEndpoint}?login_hint=${encodeURIComponent(formData.email)}`
-      : authEndpoint;
-    window.location.href = authUrl;
   };
 
   return (
@@ -238,7 +268,35 @@ export default function Auth() {
               </>
             )}
 
+            <div>
+              <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                Email*
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="e.g. jane@company.com"
+                value={formData.email}
+                onChange={(e) => handleInputChange('email', e.target.value)}
+                className="mt-1 bg-white"
+                data-testid="input-email"
+              />
+            </div>
 
+            <div>
+              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                Password*
+              </Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••••••"
+                value={formData.password}
+                onChange={(e) => handleInputChange('password', e.target.value)}
+                className="mt-1 bg-white"
+                data-testid="input-password"
+              />
+            </div>
 
             {activeTab === 'signup' && (
               <div>
@@ -347,33 +405,10 @@ export default function Auth() {
             )}
 
             <Button
-              onClick={() => {
-                // Store consent and form data in localStorage for signup flow
-                if (activeTab === 'signup') {
-                  if (smsConsent) {
-                    localStorage.setItem('smsConsentGiven', 'true');
-                    localStorage.setItem('smsConsentDate', new Date().toISOString());
-                  }
-                  if (formData.phoneNumber) {
-                    const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-                    const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-                    localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
-                  }
-                  if (formData.firstName) {
-                    localStorage.setItem('userFirstName', formData.firstName);
-                  }
-                  if (formData.lastName) {
-                    localStorage.setItem('userLastName', formData.lastName);
-                  }
-                }
-                localStorage.setItem('authIntent', activeTab);
-                
-                // Go directly to Replit Auth without email pre-filling
-                window.location.href = "/api/login";
-              }}
+              onClick={handleAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim())}
+              disabled={isSubmitting || isLoading || !formData.email.trim() || !formData.password.trim() || (activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim()))}
               data-testid="button-continue"
             >
               {activeTab === 'signin' ? 'Log in' : 'Get started'}
