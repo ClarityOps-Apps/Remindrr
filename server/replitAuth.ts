@@ -133,12 +133,18 @@ export async function setupAuth(app: Express) {
     if (req.query.login_hint) {
       authenticateOptions.login_hint = req.query.login_hint as string;
       console.log(`Login hint received: ${req.query.login_hint}`);
+      console.log('Authentication options with login hint:', JSON.stringify(authenticateOptions, null, 2));
     }
 
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
+    console.log('=== CALLBACK RECEIVED ===');
+    console.log('Hostname:', req.hostname);
+    console.log('Query params:', req.query);
+    console.log('Headers:', req.headers);
+    
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/auth/capture-consent",
       failureRedirect: "/login",
