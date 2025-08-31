@@ -184,6 +184,13 @@ export default function Auth() {
             description: 'Please check your email to verify your account before continuing.',
           });
           setLocation('/verify-email');
+        } else if (result.shouldShowLogin) {
+          // If email already exists, switch to login tab and pre-fill email
+          setActiveTab('signin');
+          toast({
+            title: 'Try Signing In',
+            description: 'Since this email is already registered, please sign in with your password.',
+          });
         }
       }
     } catch (error) {

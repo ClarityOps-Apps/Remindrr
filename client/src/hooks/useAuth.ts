@@ -79,50 +79,47 @@ export function useAuth() {
 
   const signup = async (email: string, password: string, firstName: string, lastName: string) => {
     try {
-      console.log('Starting signup process...');
       const result = await createUserWithEmailAndPassword(auth, email, password);
-      console.log('User created successfully:', result.user.uid);
       
       // Update the user's display name
-      console.log('Updating user profile...');
       await updateProfile(result.user, {
         displayName: `${firstName} ${lastName}`,
       });
-      console.log('Profile updated successfully');
 
       // Send email verification with custom continue URL
-      console.log('Sending email verification...');
       try {
         const actionCodeSettings = {
           url: `${window.location.origin}/verify-email-action`,
           handleCodeInApp: true,
         };
         await sendEmailVerification(result.user, actionCodeSettings);
-        console.log('Email verification sent with custom settings');
       } catch (emailError) {
         console.warn('Custom email settings failed, falling back to default:', emailError);
         // Fallback to default email verification if custom settings fail
         await sendEmailVerification(result.user);
-        console.log('Email verification sent with default settings');
       }
       
-      console.log('Signup completed successfully');
       return { success: true, user: result.user };
     } catch (error: any) {
-      console.error('Signup error details:', error);
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
+      console.error('Signup error:', error);
       let message = 'Failed to create account';
       
       switch (error.code) {
         case 'auth/email-already-in-use':
-          message = 'An account with this email already exists';
-          break;
+          toast({
+            title: 'Email Already Registered',
+            description: 'This email is already associated with an account. Try signing in instead, or use a different email address.',
+            variant: 'destructive',
+          });
+          return { success: false, error: 'email-exists', shouldShowLogin: true };
         case 'auth/invalid-email':
-          message = 'Invalid email address';
+          message = 'Please enter a valid email address';
           break;
         case 'auth/weak-password':
-          message = 'Password should be at least 6 characters';
+          message = 'Password must be at least 6 characters long';
+          break;
+        case 'auth/too-many-requests':
+          message = 'Too many signup attempts. Please wait a moment and try again';
           break;
       }
       
