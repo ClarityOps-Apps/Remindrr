@@ -128,6 +128,10 @@ export async function setupAuth(app: Express) {
       scope: ["openid", "email", "profile", "offline_access"],
     };
 
+    console.log(`[AUTH] Login request for hostname: ${req.hostname}`);
+    console.log(`[AUTH] Available domains: ${allDomains.join(', ')}`);
+    console.log(`[AUTH] Strategy name will be: replitauth:${req.hostname}`);
+    
     // Add login_hint if email is provided in query parameters
     if (req.query.login_hint) {
       authenticateOptions.login_hint = req.query.login_hint as string;
@@ -140,10 +144,14 @@ export async function setupAuth(app: Express) {
       console.log('[AUTH] No login hint provided, using login consent prompt');
     }
 
+    console.log(`[AUTH] Final authenticate options:`, authenticateOptions);
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
+    console.log(`[AUTH] Callback received for hostname: ${req.hostname}`);
+    console.log(`[AUTH] Callback query params:`, req.query);
+    
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/auth/capture-consent",
       failureRedirect: "/login",
