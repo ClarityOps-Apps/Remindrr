@@ -125,32 +125,19 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/login", (req, res, next) => {
     const authenticateOptions: any = {
+      prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     };
 
-    console.log(`[AUTH] Login request for hostname: ${req.hostname}`);
-    console.log(`[AUTH] Available domains: ${allDomains.join(', ')}`);
-    console.log(`[AUTH] Strategy name will be: replitauth:${req.hostname}`);
-    
-    // Always use the standard prompt that Replit Auth supports
-    authenticateOptions.prompt = "login consent";
-    
     // Add login_hint if email is provided in query parameters
     if (req.query.login_hint) {
       authenticateOptions.login_hint = req.query.login_hint as string;
-      console.log(`[AUTH] Login hint provided: ${req.query.login_hint}`);
-    } else {
-      console.log('[AUTH] No login hint provided');
     }
 
-    console.log(`[AUTH] Final authenticate options:`, authenticateOptions);
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
-    console.log(`[AUTH] Callback received for hostname: ${req.hostname}`);
-    console.log(`[AUTH] Callback query params:`, req.query);
-    
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/auth/capture-consent",
       failureRedirect: "/login",
