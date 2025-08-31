@@ -79,29 +79,39 @@ export function useAuth() {
 
   const signup = async (email: string, password: string, firstName: string, lastName: string) => {
     try {
+      console.log('Starting signup process...');
       const result = await createUserWithEmailAndPassword(auth, email, password);
+      console.log('User created successfully:', result.user.uid);
       
       // Update the user's display name
+      console.log('Updating user profile...');
       await updateProfile(result.user, {
         displayName: `${firstName} ${lastName}`,
       });
+      console.log('Profile updated successfully');
 
       // Send email verification with custom continue URL
+      console.log('Sending email verification...');
       try {
         const actionCodeSettings = {
           url: `${window.location.origin}/verify-email-action`,
           handleCodeInApp: true,
         };
         await sendEmailVerification(result.user, actionCodeSettings);
+        console.log('Email verification sent with custom settings');
       } catch (emailError) {
         console.warn('Custom email settings failed, falling back to default:', emailError);
         // Fallback to default email verification if custom settings fail
         await sendEmailVerification(result.user);
+        console.log('Email verification sent with default settings');
       }
       
+      console.log('Signup completed successfully');
       return { success: true, user: result.user };
     } catch (error: any) {
-      console.error('Signup error:', error);
+      console.error('Signup error details:', error);
+      console.error('Error code:', error.code);
+      console.error('Error message:', error.message);
       let message = 'Failed to create account';
       
       switch (error.code) {
