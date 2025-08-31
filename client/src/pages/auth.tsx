@@ -238,35 +238,7 @@ export default function Auth() {
               </>
             )}
 
-            <div>
-              <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                Email*
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="e.g. jane@company.com"
-                value={formData.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                className="mt-1 bg-white"
-                data-testid="input-email"
-              />
-            </div>
 
-            <div>
-              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
-                Password*
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••••••"
-                value={formData.password}
-                onChange={(e) => handleInputChange('password', e.target.value)}
-                className="mt-1 bg-white"
-                data-testid="input-password"
-              />
-            </div>
 
             {activeTab === 'signup' && (
               <div>
@@ -375,7 +347,30 @@ export default function Auth() {
             )}
 
             <Button
-              onClick={handleContinueToAuth}
+              onClick={() => {
+                // Store consent and form data in localStorage for signup flow
+                if (activeTab === 'signup') {
+                  if (smsConsent) {
+                    localStorage.setItem('smsConsentGiven', 'true');
+                    localStorage.setItem('smsConsentDate', new Date().toISOString());
+                  }
+                  if (formData.phoneNumber) {
+                    const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+                    const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+                    localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
+                  }
+                  if (formData.firstName) {
+                    localStorage.setItem('userFirstName', formData.firstName);
+                  }
+                  if (formData.lastName) {
+                    localStorage.setItem('userLastName', formData.lastName);
+                  }
+                }
+                localStorage.setItem('authIntent', activeTab);
+                
+                // Go directly to Replit Auth without email pre-filling
+                window.location.href = "/api/login";
+              }}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
               disabled={activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim())}
