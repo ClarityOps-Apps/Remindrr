@@ -32,7 +32,7 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
             <Card className="hover-lift">
               <CardContent className="p-6 text-center">
                 <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -65,6 +65,18 @@ export default function Landing() {
                 <h3 className="text-lg font-semibold mb-2">AI-Powered Suggestions</h3>
                 <p className="text-muted-foreground text-sm">
                   Get personalized conversation topics and draft messages for every contact.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="hover-lift">
+              <CardContent className="p-6 text-center">
+                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <i className="fas fa-shield-alt text-primary text-xl"></i>
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Your Data Is Secure</h3>
+                <p className="text-muted-foreground text-sm">
+                  The app takes privacy seriously - any private notes about contacts are encrypted before being stored in the database. The system uses AES-256 encryption, so even if someone gained access to the database, the notes would be unreadable without the encryption key.
                 </p>
               </CardContent>
             </Card>
