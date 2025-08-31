@@ -283,7 +283,7 @@ export class DatabaseStorage implements IStorage {
 
   async createContact(contactData: InsertContact & { notes?: string }): Promise<Contact> {
     const { notes, ...contact } = contactData;
-    let notesEncrypted: Buffer | undefined;
+    let notesEncrypted: string | undefined;
 
     if (notes) {
       notesEncrypted = encrypt(notes);
@@ -291,7 +291,7 @@ export class DatabaseStorage implements IStorage {
 
     const [newContact] = await db
       .insert(contacts)
-      .values({ ...contact, notesEncrypted })
+      .values({ ...contact, notesEncrypted } as any)
       .returning();
     
     return newContact;
@@ -302,7 +302,7 @@ export class DatabaseStorage implements IStorage {
     let updateData = { ...contactUpdates, updatedAt: new Date() };
 
     if (notes !== undefined) {
-      updateData.notesEncrypted = notes ? encrypt(notes) : null;
+      (updateData as any).notesEncrypted = notes ? encrypt(notes) : null;
     }
 
     const [contact] = await db

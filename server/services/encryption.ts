@@ -3,30 +3,32 @@ import crypto from 'crypto';
 const ENCRYPTION_KEY = process.env.PII_ENC_KEY || 'default-encryption-key-change-in-production-32-chars';
 const ALGORITHM = 'aes-256-gcm';
 
-export function encrypt(text: string): Buffer {
+export function encrypt(text: string): string {
   const iv = crypto.randomBytes(16);
-  const cipher = crypto.createCipher(ALGORITHM, ENCRYPTION_KEY);
-  cipher.setAutoPadding(true);
+  const key = Buffer.from(ENCRYPTION_KEY.slice(0, 32), 'utf8');
+  const cipher = crypto.createCipher('aes-256-ctr', key);
   
-  let encrypted = cipher.update(text, 'utf8');
-  encrypted = Buffer.concat([encrypted, cipher.final()]);
+  let encrypted = cipher.update(text, 'utf8', 'hex');
+  encrypted += cipher.final('hex');
   
-  const authTag = cipher.getAuthTag();
-  
-  // Combine iv, authTag, and encrypted data
-  return Buffer.concat([iv, authTag, encrypted]);
+  // Combine iv and encrypted data as hex strings
+  return iv.toString('hex') + ':' + encrypted;
 }
 
-export function decrypt(encryptedBuffer: Buffer): string {
-  const iv = encryptedBuffer.subarray(0, 16);
-  const authTag = encryptedBuffer.subarray(16, 32);
-  const encrypted = encryptedBuffer.subarray(32);
+export function decrypt(encryptedData: string): string {
+  const parts = encryptedData.split(':');
+  if (parts.length !== 2) {
+    throw new Error('Invalid encrypted data format');
+  }
   
-  const decipher = crypto.createDecipher(ALGORITHM, ENCRYPTION_KEY);
-  decipher.setAuthTag(authTag);
+  const iv = Buffer.from(parts[0], 'hex');
+  const encrypted = parts[1];
+  const key = Buffer.from(ENCRYPTION_KEY.slice(0, 32), 'utf8');
   
-  let decrypted = decipher.update(encrypted);
-  decrypted = Buffer.concat([decrypted, decipher.final()]);
+  const decipher = crypto.createDecipher('aes-256-ctr', key);
   
-  return decrypted.toString('utf8');
+  let decrypted = decipher.update(encrypted, 'hex', 'utf8');
+  decrypted += decipher.final('utf8');
+  
+  return decrypted;
 }
