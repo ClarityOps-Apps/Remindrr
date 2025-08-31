@@ -132,16 +132,15 @@ export async function setupAuth(app: Express) {
     console.log(`[AUTH] Available domains: ${allDomains.join(', ')}`);
     console.log(`[AUTH] Strategy name will be: replitauth:${req.hostname}`);
     
+    // Always use the standard prompt that Replit Auth supports
+    authenticateOptions.prompt = "login consent";
+    
     // Add login_hint if email is provided in query parameters
     if (req.query.login_hint) {
       authenticateOptions.login_hint = req.query.login_hint as string;
-      // Use 'select_account' instead of 'login consent' when login hint is provided
-      authenticateOptions.prompt = "select_account";
       console.log(`[AUTH] Login hint provided: ${req.query.login_hint}`);
     } else {
-      // Only force login/consent prompt when no hint is provided
-      authenticateOptions.prompt = "login consent";
-      console.log('[AUTH] No login hint provided, using login consent prompt');
+      console.log('[AUTH] No login hint provided');
     }
 
     console.log(`[AUTH] Final authenticate options:`, authenticateOptions);
