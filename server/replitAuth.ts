@@ -125,13 +125,19 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/login", (req, res, next) => {
     const authenticateOptions: any = {
-      prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     };
 
     // Add login_hint if email is provided in query parameters
     if (req.query.login_hint) {
       authenticateOptions.login_hint = req.query.login_hint as string;
+      // Use 'select_account' instead of 'login consent' when login hint is provided
+      authenticateOptions.prompt = "select_account";
+      console.log(`[AUTH] Login hint provided: ${req.query.login_hint}`);
+    } else {
+      // Only force login/consent prompt when no hint is provided
+      authenticateOptions.prompt = "login consent";
+      console.log('[AUTH] No login hint provided, using login consent prompt');
     }
 
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
