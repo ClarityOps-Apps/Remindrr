@@ -181,9 +181,9 @@ export default function Auth() {
           
           toast({
             title: 'Account Created!',
-            description: 'Welcome to Remindrr™! Your account has been created successfully.',
+            description: 'Please check your email to verify your account before continuing.',
           });
-          setLocation('/dashboard');
+          setLocation('/verify-email');
         }
       }
     } catch (error) {
