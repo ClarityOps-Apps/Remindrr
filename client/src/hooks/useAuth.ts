@@ -135,14 +135,12 @@ export function useAuth() {
 
   const logout = async () => {
     try {
-      // Wait for Firebase signout to complete BEFORE redirecting
       await signOut(auth);
-      // Now redirect - auth state is properly updated to false
-      window.location.href = '/';
       toast({
         title: 'Logged Out',
         description: 'You have been successfully logged out',
       });
+      // No manual redirect - let auth state change trigger natural router update
     } catch (error) {
       console.error('Logout error:', error);
       toast({
