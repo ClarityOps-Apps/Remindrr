@@ -108,7 +108,7 @@ export function useAuth() {
         case 'auth/email-already-in-use':
           toast({
             title: 'Email Already Registered',
-            description: 'This email is already associated with an account. Try signing in instead, or use a different email address.',
+            description: 'This email is already registered to a user. To sign up for a new account, please use a different email id.',
             variant: 'destructive',
           });
           return { success: false, error: 'email-exists', shouldShowLogin: true };
