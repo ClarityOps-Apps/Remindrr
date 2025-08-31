@@ -29,11 +29,13 @@ function Router() {
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       
-      {isLoading || !isAuthenticated ? (
+      {isLoading ? (
+        <Route path="/" component={() => <div>Loading...</div>} />
+      ) : !isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (
         <>
-          <Route path="/" component={() => { window.location.href = "/dashboard"; return null; }} />
+          <Route path="/" component={Dashboard} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/reminders" component={Reminders} />

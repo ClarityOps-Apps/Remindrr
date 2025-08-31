@@ -31,7 +31,6 @@ export default function MobileHeader() {
 
   const handleLogout = async () => {
     await logout();
-    setLocation('/');
   };
 
   const handleNavClick = (href: string) => {
