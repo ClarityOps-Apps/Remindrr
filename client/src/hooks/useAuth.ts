@@ -366,7 +366,6 @@ export function useAuth() {
 
   const resetPassword = async (email: string) => {
     try {
-      // Send password reset email - Firebase will handle the action URL configuration
       await sendPasswordResetEmail(auth, email);
       toast({
         title: 'Password Reset Email Sent',
