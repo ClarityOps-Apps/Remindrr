@@ -8,7 +8,23 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { auth } from "@/lib/firebase";
 import { Users, UserCheck, TrendingUp, Search } from "lucide-react";
+
+async function getAuthHeaders(): Promise<HeadersInit> {
+  const headers: HeadersInit = {};
+  
+  if (auth.currentUser) {
+    try {
+      const token = await auth.currentUser.getIdToken();
+      headers.Authorization = `Bearer ${token}`;
+    } catch (error) {
+      console.error('Error getting Firebase token:', error);
+    }
+  }
+  
+  return headers;
+}
 
 interface User {
   id: string;
@@ -67,6 +83,25 @@ export default function Admin() {
 
   const { data: usersData, isLoading: usersLoading, refetch: refetchUsers } = useQuery<UsersResponse>({
     queryKey: ["/api/admin/users", currentPage, searchTerm],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: "50",
+        ...(searchTerm && { search: searchTerm })
+      });
+      
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`/api/admin/users?${params}`, {
+        headers: authHeaders,
+      });
+      
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`${res.status}: ${text}`);
+      }
+      
+      return res.json();
+    },
     retry: false,
   });
 
