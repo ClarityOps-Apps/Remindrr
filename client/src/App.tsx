@@ -64,7 +64,13 @@ function Router() {
   // If fully authenticated, show protected routes
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/">
+        {() => {
+          // Redirect authenticated users from root to dashboard
+          window.location.href = '/dashboard';
+          return null;
+        }}
+      </Route>
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/contacts" component={Contacts} />
       <Route path="/reminders" component={Reminders} />
