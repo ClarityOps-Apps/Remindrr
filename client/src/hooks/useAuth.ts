@@ -135,10 +135,10 @@ export function useAuth() {
 
   const logout = async () => {
     try {
-      // Navigate to root FIRST to avoid 404 when auth state changes
-      window.location.href = '/';
-      // Then sign out - this prevents 404 flash on protected routes
+      // Wait for Firebase signout to complete BEFORE redirecting
       await signOut(auth);
+      // Now redirect - auth state is properly updated to false
+      window.location.href = '/';
       toast({
         title: 'Logged Out',
         description: 'You have been successfully logged out',
