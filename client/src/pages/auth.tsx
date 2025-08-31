@@ -146,10 +146,12 @@ export default function Auth() {
     }
     
     // Redirect to Replit Auth with login hint if email is provided
-    const loginUrl = formData.email 
-      ? `/api/login?login_hint=${encodeURIComponent(formData.email)}`
-      : "/api/login";
-    window.location.href = loginUrl;
+    // Use different endpoints for login vs signup
+    const authEndpoint = activeTab === 'signup' ? '/api/signup' : '/api/login';
+    const authUrl = formData.email 
+      ? `${authEndpoint}?login_hint=${encodeURIComponent(formData.email)}`
+      : authEndpoint;
+    window.location.href = authUrl;
   };
 
   return (

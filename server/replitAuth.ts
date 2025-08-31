@@ -139,6 +139,23 @@ export async function setupAuth(app: Express) {
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
   });
 
+  // Separate endpoint for account creation
+  app.get("/api/signup", (req, res, next) => {
+    const authenticateOptions: any = {
+      prompt: "create",
+      scope: ["openid", "email", "profile", "offline_access"],
+    };
+
+    // Add login_hint if email is provided in query parameters
+    if (req.query.login_hint) {
+      authenticateOptions.login_hint = req.query.login_hint as string;
+      console.log(`Signup hint received: ${req.query.login_hint}`);
+      console.log('Signup authentication options with login hint:', JSON.stringify(authenticateOptions, null, 2));
+    }
+
+    passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
+  });
+
   app.get("/api/callback", (req, res, next) => {
     console.log('=== CALLBACK RECEIVED ===');
     console.log('Hostname:', req.hostname);
