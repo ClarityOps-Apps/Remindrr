@@ -132,6 +132,7 @@ export async function setupAuth(app: Express) {
     // Add login_hint if email is provided in query parameters
     if (req.query.login_hint) {
       authenticateOptions.login_hint = req.query.login_hint as string;
+      console.log(`Login hint received: ${req.query.login_hint}`);
     }
 
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
