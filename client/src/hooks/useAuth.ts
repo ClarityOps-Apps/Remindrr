@@ -1,7 +1,14 @@
 import { useState, useEffect } from 'react';
-import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
+
+// Extend Window interface for reCAPTCHA
+declare global {
+  interface Window {
+    recaptchaVerifier: RecaptchaVerifier;
+  }
+}
 
 export interface AuthUser {
   uid: string;
@@ -9,6 +16,7 @@ export interface AuthUser {
   displayName: string | null;
   photoURL: string | null;
   emailVerified: boolean;
+  phoneNumber: string | null;
 }
 
 export function useAuth() {
@@ -25,6 +33,7 @@ export function useAuth() {
           displayName: firebaseUser.displayName,
           photoURL: firebaseUser.photoURL,
           emailVerified: firebaseUser.emailVerified,
+          phoneNumber: firebaseUser.phoneNumber,
         });
       } else {
         setUser(null);
@@ -128,6 +137,109 @@ export function useAuth() {
     return null;
   };
 
+  // Phone authentication methods
+  const setupRecaptcha = (elementId: string) => {
+    try {
+      if (window.recaptchaVerifier) {
+        window.recaptchaVerifier.clear();
+      }
+      
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, elementId, {
+        size: 'invisible',
+        callback: () => {
+          // reCAPTCHA solved, allow signInWithPhoneNumber
+        },
+        'expired-callback': () => {
+          toast({
+            title: 'Verification Expired',
+            description: 'Please try again',
+            variant: 'destructive',
+          });
+        }
+      });
+      
+      return window.recaptchaVerifier;
+    } catch (error) {
+      console.error('reCAPTCHA setup error:', error);
+      toast({
+        title: 'Verification Setup Failed',
+        description: 'Please refresh and try again',
+        variant: 'destructive',
+      });
+      return null;
+    }
+  };
+
+  const sendPhoneVerification = async (phoneNumber: string) => {
+    try {
+      const recaptchaVerifier = setupRecaptcha('recaptcha-container');
+      if (!recaptchaVerifier) {
+        return { success: false, error: 'Failed to setup verification' };
+      }
+
+      const confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
+      return { success: true, confirmationResult };
+    } catch (error: any) {
+      console.error('Phone verification error:', error);
+      let message = 'Failed to send verification code';
+      
+      switch (error.code) {
+        case 'auth/invalid-phone-number':
+          message = 'Invalid phone number format';
+          break;
+        case 'auth/too-many-requests':
+          message = 'Too many requests. Please try again later';
+          break;
+        case 'auth/captcha-check-failed':
+          message = 'Captcha verification failed. Please try again';
+          break;
+      }
+      
+      toast({
+        title: 'Verification Failed',
+        description: message,
+        variant: 'destructive',
+      });
+      
+      return { success: false, error: message };
+    }
+  };
+
+  const verifyPhoneCode = async (confirmationResult: ConfirmationResult, code: string, firstName?: string, lastName?: string) => {
+    try {
+      const result = await confirmationResult.confirm(code);
+      
+      // Update display name if this is a new user signup
+      if (firstName && lastName && result.user) {
+        await updateProfile(result.user, {
+          displayName: `${firstName} ${lastName}`,
+        });
+      }
+      
+      return { success: true, user: result.user };
+    } catch (error: any) {
+      console.error('Phone code verification error:', error);
+      let message = 'Invalid verification code';
+      
+      switch (error.code) {
+        case 'auth/invalid-verification-code':
+          message = 'Invalid verification code';
+          break;
+        case 'auth/code-expired':
+          message = 'Verification code has expired';
+          break;
+      }
+      
+      toast({
+        title: 'Verification Failed',
+        description: message,
+        variant: 'destructive',
+      });
+      
+      return { success: false, error: message };
+    }
+  };
+
   // Check if user has admin privileges  
   const isAdmin = user && (
     import.meta.env.VITE_NODE_ENV === 'development' || 
@@ -143,5 +255,7 @@ export function useAuth() {
     signup,
     logout,
     getIdToken,
+    sendPhoneVerification,
+    verifyPhoneCode,
   };
 }
