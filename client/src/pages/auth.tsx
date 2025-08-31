@@ -25,6 +25,7 @@ export default function Auth() {
   }, [location]);
   
   const [smsConsent, setSmsConsent] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [showMessage, setShowMessage] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [formData, setFormData] = useState({
@@ -141,15 +142,6 @@ export default function Auth() {
           return;
         }
 
-        if (!termsAccepted) {
-          toast({
-            title: 'Terms Required',
-            description: 'Please accept the terms of service and privacy policy to create an account.',
-            variant: 'destructive',
-          });
-          return;
-        }
-        
         const result = await signup(formData.email, formData.password, formData.firstName, formData.lastName);
         if (result.success) {
           // Capture SMS consent data to database
@@ -434,6 +426,8 @@ export default function Auth() {
               <div className="flex items-start space-x-2">
                 <Checkbox
                   id="terms"
+                  checked={termsAccepted}
+                  onCheckedChange={(checked) => setTermsAccepted(checked === true)}
                   className="mt-1"
                   data-testid="checkbox-terms"
                 />
@@ -478,6 +472,7 @@ export default function Auth() {
                 (!formData.email.trim() || !formData.password.trim()) ||
                 (activeTab === 'signup' && (!formData.firstName.trim() || !formData.lastName.trim())) ||
                 (activeTab === 'signup' && (!formData.phoneNumber.trim() || Boolean(phoneError))) ||
+                (activeTab === 'signup' && !termsAccepted) ||
                 (activeTab === 'signup' && !smsConsent)
               }
               data-testid="button-continue"
