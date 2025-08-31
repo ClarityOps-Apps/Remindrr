@@ -140,10 +140,8 @@ export function useAuth() {
         title: 'Logged Out',
         description: 'You have been successfully logged out',
       });
-      // Use setTimeout to allow state to update before redirect
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 100);
+      // Let Firebase auth state change handle the redirect naturally
+      // No manual redirect needed - the router will automatically show Landing page
     } catch (error) {
       console.error('Logout error:', error);
       toast({
