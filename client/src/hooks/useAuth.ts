@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, sendEmailVerification, applyActionCode, verifyPasswordResetCode, checkActionCode } from 'firebase/auth';
+import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, sendEmailVerification, applyActionCode, verifyPasswordResetCode, checkActionCode, sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -364,6 +364,40 @@ export function useAuth() {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: 'Password Reset Email Sent',
+        description: 'Please check your email for instructions to reset your password.',
+      });
+      return { success: true };
+    } catch (error: any) {
+      console.error('Password reset error:', error);
+      let message = 'Failed to send password reset email';
+      
+      switch (error.code) {
+        case 'auth/user-not-found':
+          message = 'No account found with this email address';
+          break;
+        case 'auth/invalid-email':
+          message = 'Please enter a valid email address';
+          break;
+        case 'auth/too-many-requests':
+          message = 'Too many requests. Please wait before trying again';
+          break;
+      }
+      
+      toast({
+        title: 'Password Reset Failed',
+        description: message,
+        variant: 'destructive',
+      });
+      
+      return { success: false, error: message };
+    }
+  };
+
   // Check if user has admin privileges  
   const isAdmin = user && (
     import.meta.env.VITE_NODE_ENV === 'development' || 
@@ -385,5 +419,6 @@ export function useAuth() {
     resendVerificationEmail,
     checkEmailVerification,
     handleEmailVerification,
+    resetPassword,
   };
 }
