@@ -62,7 +62,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes
-  app.get("/api/admin/users", isAdmin, async (req: any, res) => {
+  app.get("/api/admin/users", verifyFirebaseToken, isAdmin, async (req: any, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 50;
@@ -85,7 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/admin/stats", isAdmin, async (req: any, res) => {
+  app.get("/api/admin/stats", verifyFirebaseToken, isAdmin, async (req: any, res) => {
     try {
       const stats = await storage.getUserStats();
       res.json(stats);
@@ -95,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/admin/users/:userId", isAdmin, async (req: any, res) => {
+  app.get("/api/admin/users/:userId", verifyFirebaseToken, isAdmin, async (req: any, res) => {
     try {
       const { userId } = req.params;
       const [user, activity] = await Promise.all([
