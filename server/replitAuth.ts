@@ -129,28 +129,40 @@ export async function setupAuth(app: Express) {
       scope: ["openid", "email", "profile", "offline_access"],
     };
 
-    // Add login_hint if email is provided in query parameters
+    // Try multiple parameter variations for email pre-filling
     if (req.query.login_hint) {
+      // Standard OpenID Connect parameter
       authenticateOptions.login_hint = req.query.login_hint as string;
-      console.log(`Login hint received: ${req.query.login_hint}`);
-      console.log('Authentication options with login hint:', JSON.stringify(authenticateOptions, null, 2));
+      // Also try alternative parameter names
+      authenticateOptions.email = req.query.login_hint as string;
+      authenticateOptions.user_hint = req.query.login_hint as string;
+      authenticateOptions.hd = req.query.login_hint as string; // Google-style domain hint
+      
+      console.log(`Testing multiple email hint parameters: ${req.query.login_hint}`);
+      console.log('Authentication options with multiple hints:', JSON.stringify(authenticateOptions, null, 2));
     }
 
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
   });
 
-  // Separate endpoint for account creation
+  // Separate endpoint for account creation (uses same auth flow since prompt=create not supported)
   app.get("/api/signup", (req, res, next) => {
     const authenticateOptions: any = {
-      prompt: "create",
+      prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     };
 
-    // Add login_hint if email is provided in query parameters
+    // Try multiple parameter variations for email pre-filling
     if (req.query.login_hint) {
+      // Standard OpenID Connect parameter
       authenticateOptions.login_hint = req.query.login_hint as string;
-      console.log(`Signup hint received: ${req.query.login_hint}`);
-      console.log('Signup authentication options with login hint:', JSON.stringify(authenticateOptions, null, 2));
+      // Also try alternative parameter names
+      authenticateOptions.email = req.query.login_hint as string;
+      authenticateOptions.user_hint = req.query.login_hint as string;
+      authenticateOptions.hd = req.query.login_hint as string; // Google-style domain hint
+      
+      console.log(`Testing multiple email hint parameters for signup: ${req.query.login_hint}`);
+      console.log('Signup authentication options with multiple hints:', JSON.stringify(authenticateOptions, null, 2));
     }
 
     passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
