@@ -124,18 +124,10 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    const authenticateOptions: any = {
+    passport.authenticate(`replitauth:${req.hostname}`, {
+      prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
-    };
-
-    // Test login_hint without prompt parameter
-    if (req.query.login_hint) {
-      authenticateOptions.login_hint = req.query.login_hint as string;
-      console.log(`Login hint received: ${req.query.login_hint}`);
-    }
-
-    console.log('Final authentication options:', JSON.stringify(authenticateOptions, null, 2));
-    passport.authenticate(`replitauth:${req.hostname}`, authenticateOptions)(req, res, next);
+    })(req, res, next);
   });
 
   // Separate endpoint for account creation (uses same auth flow since prompt=create not supported)
