@@ -135,13 +135,14 @@ export function useAuth() {
 
   const logout = async () => {
     try {
+      // Navigate to root FIRST to avoid 404 when auth state changes
+      window.location.href = '/';
+      // Then sign out - this prevents 404 flash on protected routes
       await signOut(auth);
       toast({
         title: 'Logged Out',
         description: 'You have been successfully logged out',
       });
-      // Navigate to root to avoid 404 on protected route URLs
-      window.location.href = '/';
     } catch (error) {
       console.error('Logout error:', error);
       toast({
