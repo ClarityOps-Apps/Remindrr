@@ -11,11 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function Auth() {
   const [location, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
-  const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
-  const [verificationStep, setVerificationStep] = useState<'phone' | 'code'>('phone'); // For phone auth flow
-  const [confirmationResult, setConfirmationResult] = useState<any>(null); // Firebase confirmation result
-  const [verificationCode, setVerificationCode] = useState('');
-  const { login, signup, sendPhoneVerification, verifyPhoneCode, isLoading } = useAuth();
+  const { login, signup, isLoading } = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -27,6 +23,7 @@ export default function Auth() {
       setActiveTab('signup');
     }
   }, [location]);
+  
   const [smsConsent, setSmsConsent] = useState(false);
   const [showMessage, setShowMessage] = useState('');
   const [phoneError, setPhoneError] = useState('');
@@ -67,41 +64,23 @@ export default function Auth() {
     { code: '+52', country: 'MX', flag: '🇲🇽', name: 'Mexico', value: '+52-MX' },
     { code: '+54', country: 'AR', flag: '🇦🇷', name: 'Argentina', value: '+54-AR' },
     { code: '+56', country: 'CL', flag: '🇨🇱', name: 'Chile', value: '+56-CL' },
-    { code: '+57', country: 'CO', flag: '🇨🇴', name: 'Colombia', value: '+57-CO' },
-    { code: '+27', country: 'ZA', flag: '🇿🇦', name: 'South Africa', value: '+27-ZA' },
-    { code: '+971', country: 'AE', flag: '🇦🇪', name: 'UAE', value: '+971-AE' },
-    { code: '+966', country: 'SA', flag: '🇸🇦', name: 'Saudi Arabia', value: '+966-SA' },
-    { code: '+972', country: 'IL', flag: '🇮🇱', name: 'Israel', value: '+972-IL' },
-    { code: '+90', country: 'TR', flag: '🇹🇷', name: 'Turkey', value: '+90-TR' },
-    { code: '+7', country: 'RU', flag: '🇷🇺', name: 'Russia', value: '+7-RU' },
-    { code: '+380', country: 'UA', flag: '🇺🇦', name: 'Ukraine', value: '+380-UA' },
-    { code: '+48', country: 'PL', flag: '🇵🇱', name: 'Poland', value: '+48-PL' },
-    { code: '+420', country: 'CZ', flag: '🇨🇿', name: 'Czech Republic', value: '+420-CZ' },
-    { code: '+36', country: 'HU', flag: '🇭🇺', name: 'Hungary', value: '+36-HU' },
-    { code: '+40', country: 'RO', flag: '🇷🇴', name: 'Romania', value: '+40-RO' },
-    { code: '+30', country: 'GR', flag: '🇬🇷', name: 'Greece', value: '+30-GR' },
-    { code: '+351', country: 'PT', flag: '🇵🇹', name: 'Portugal', value: '+351-PT' },
-    { code: '+32', country: 'BE', flag: '🇧🇪', name: 'Belgium', value: '+32-BE' },
-    { code: '+43', country: 'AT', flag: '🇦🇹', name: 'Austria', value: '+43-AT' },
-    { code: '+353', country: 'IE', flag: '🇮🇪', name: 'Ireland', value: '+353-IE' },
   ];
 
-  const validatePhoneNumber = (phone: string): string => {
-    // Remove all non-numeric characters for validation
-    const digitsOnly = phone.replace(/\D/g, '');
-    
-    if (digitsOnly.length === 0) {
+  const validatePhoneNumber = (phoneNumber: string): string => {
+    if (!phoneNumber.trim()) {
       return '';
-    } else if (digitsOnly.length < 10) {
-      return 'Phone number must be 10 digits';
-    } else if (digitsOnly.length > 10) {
-      return 'Phone number cannot exceed 10 digits';
     }
+    
+    const digits = phoneNumber.replace(/\D/g, '');
+    if (digits.length !== 10) {
+      return 'Phone number must be 10 digits';
+    }
+    
     return '';
   };
 
   const formatPhoneNumber = (value: string): string => {
-    // Remove all non-numeric characters
+    // Remove all non-digit characters
     const digitsOnly = value.replace(/\D/g, '');
     
     // Limit to 10 digits
@@ -127,14 +106,13 @@ export default function Auth() {
     }
   };
 
-
-  const handleEmailAuth = async () => {
+  const handleAuth = async () => {
     setShowMessage('');
     setIsSubmitting(true);
     
     try {
       if (activeTab === 'signin') {
-        // Handle email login
+        // Handle login - accept either email or phone
         const result = await login(formData.email, formData.password);
         if (result.success) {
           toast({
@@ -144,11 +122,20 @@ export default function Auth() {
           setLocation('/dashboard');
         }
       } else {
-        // Handle email signup
+        // Handle signup - both email and phone required
         if (!formData.firstName.trim() || !formData.lastName.trim()) {
           toast({
             title: 'Missing Information',
             description: 'Please enter your first and last name.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        if (!formData.phoneNumber.trim() || phoneError) {
+          toast({
+            title: 'Invalid Phone Number',
+            description: 'Please enter a valid phone number.',
             variant: 'destructive',
           });
           return;
@@ -160,15 +147,12 @@ export default function Auth() {
           if (smsConsent) {
             try {
               // Get user's ID token for API call
-              const token = await result.user.getIdToken();
+              const token = await result.user?.getIdToken();
               
-              // Prepare phone number if provided
-              let phoneNumber = null;
-              if (formData.phoneNumber && formData.phoneNumber.trim()) {
-                const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-                const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-                phoneNumber = `${phoneCode}${formData.phoneNumber.replace(/\D/g, '')}`;
-              }
+              // Prepare phone number - now mandatory for signup
+              const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+              const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+              const phoneNumber = `${phoneCode}${formData.phoneNumber.replace(/\D/g, '')}`;
               
               // Send consent data to backend
               const response = await fetch('/api/auth/capture-consent', {
@@ -203,90 +187,10 @@ export default function Auth() {
         }
       }
     } catch (error) {
-      console.error('Email authentication error:', error);
+      console.error('Authentication error:', error);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handlePhoneAuth = async () => {
-    setShowMessage('');
-    setIsSubmitting(true);
-    
-    try {
-      if (verificationStep === 'phone') {
-        // Send verification code
-        if (!formData.phoneNumber.trim() || phoneError) {
-          toast({
-            title: 'Invalid Phone Number',
-            description: 'Please enter a valid phone number.',
-            variant: 'destructive',
-          });
-          return;
-        }
-
-        const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-        const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-        const fullPhoneNumber = `${phoneCode}${formData.phoneNumber.replace(/\D/g, '')}`;
-        
-        const result = await sendPhoneVerification(fullPhoneNumber);
-        if (result.success) {
-          setConfirmationResult(result.confirmationResult);
-          setVerificationStep('code');
-          toast({
-            title: 'Verification Code Sent',
-            description: 'Check your phone for the verification code.',
-          });
-        }
-      } else {
-        // Verify code and complete authentication
-        if (!verificationCode.trim()) {
-          toast({
-            title: 'Missing Code',
-            description: 'Please enter the verification code.',
-            variant: 'destructive',
-          });
-          return;
-        }
-
-        const result = await verifyPhoneCode(
-          confirmationResult, 
-          verificationCode,
-          activeTab === 'signup' ? formData.firstName : undefined,
-          activeTab === 'signup' ? formData.lastName : undefined
-        );
-        
-        if (result.success) {
-          // Store consent and user data for phone signup
-          if (activeTab === 'signup' && smsConsent) {
-            localStorage.setItem('smsConsentGiven', 'true');
-            localStorage.setItem('smsConsentDate', new Date().toISOString());
-            const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
-            const phoneCode = selectedCountry ? selectedCountry.code : '+1';
-            localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
-          }
-          
-          toast({
-            title: activeTab === 'signup' ? 'Account Created!' : 'Welcome back!',
-            description: activeTab === 'signup' 
-              ? 'Welcome to Remindrr™! Your account has been created successfully.'
-              : 'You have been successfully logged in.',
-          });
-          setLocation('/dashboard');
-        }
-      }
-    } catch (error) {
-      console.error('Phone authentication error:', error);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Reset phone auth flow when switching tabs or methods
-  const resetPhoneAuth = () => {
-    setVerificationStep('phone');
-    setConfirmationResult(null);
-    setVerificationCode('');
   };
 
   return (
@@ -329,54 +233,12 @@ export default function Auth() {
             </a>
           </div>
 
-          {/* Authentication Method Selection */}
-          <div className="mb-6">
-            <Label className="text-sm font-medium text-gray-700 mb-3 block">
-              Choose {activeTab === 'signin' ? 'sign in' : 'sign up'} method
-            </Label>
-            <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMethod('email');
-                  resetPhoneAuth();
-                }}
-                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                  authMethod === 'email'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-                data-testid="method-email"
-              >
-                📧 Email
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMethod('phone');
-                  resetPhoneAuth();
-                }}
-                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
-                  authMethod === 'phone'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-                data-testid="method-phone"
-              >
-                📱 Phone
-              </button>
-            </div>
-          </div>
-
           {/* Helper Message */}
           {showMessage && (
             <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
               <p className="text-sm text-green-800">{showMessage}</p>
             </div>
           )}
-
-          {/* Hidden reCAPTCHA container for phone auth */}
-          <div id="recaptcha-container" style={{ display: 'none' }}></div>
 
           {/* Form */}
           <div className="space-y-6">
@@ -415,21 +277,22 @@ export default function Auth() {
               </>
             )}
 
-            {/* Email Authentication Fields */}
-            {authMethod === 'email' && (
+            {/* Unified Authentication Fields */}
+            {activeTab === 'signin' ? (
               <>
+                {/* Login - Email or Phone */}
                 <div>
-                  <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                    Email*
+                  <Label htmlFor="loginIdentifier" className="text-sm font-medium text-gray-700">
+                    Email or Phone Number*
                   </Label>
                   <Input
-                    id="email"
-                    type="email"
-                    placeholder="e.g. jane@company.com"
+                    id="loginIdentifier"
+                    type="text"
+                    placeholder="e.g. jane@company.com or +1-555-123-4567"
                     value={formData.email}
                     onChange={(e) => handleInputChange('email', e.target.value)}
                     className="mt-1 bg-white"
-                    data-testid="input-email"
+                    data-testid="input-login-identifier"
                   />
                 </div>
 
@@ -447,201 +310,93 @@ export default function Auth() {
                     data-testid="input-password"
                   />
                 </div>
-
-                {/* Phone number field for email signup (optional) */}
-                {activeTab === 'signup' && (
-                  <div>
-                    <Label htmlFor="emailPhoneNumber" className="text-sm font-medium text-gray-700">
-                      Mobile Phone Number (optional)
-                    </Label>
-                    <p className="text-xs text-gray-500 mb-2">
-                      Provide your phone number to receive SMS reminder notifications
-                    </p>
-                    <div className="flex mt-1 space-x-2">
-                      <Select
-                        value={formData.countryCode}
-                        onValueChange={(value) => handleInputChange('countryCode', value)}
-                      >
-                        <SelectTrigger className="w-32 bg-white" data-testid="select-country-code-email">
-                          <SelectValue>
-                            {formData.countryCode && (() => {
-                              const selected = countryCodes.find(c => c.value === formData.countryCode);
-                              return selected ? (
-                                <div className="flex items-center space-x-1">
-                                  <span className="text-sm">{selected.flag}</span>
-                                  <span className="text-xs text-gray-500">{selected.country}</span>
-                                  <span className="font-mono text-xs">{selected.code}</span>
-                                </div>
-                              ) : formData.countryCode;
-                            })()}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent className="max-h-60">
-                          {countryCodes.map((country) => (
-                            <SelectItem 
-                              key={country.value} 
-                              value={country.value}
-                            >
-                              <div className="flex items-center space-x-2">
-                                <span className="text-lg">{country.flag}</span>
-                                <span className="text-xs text-gray-500">{country.country}</span>
-                                <span className="font-mono">{country.code}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Input
-                        id="emailPhoneNumber"
-                        type="text"
-                        placeholder="555-123-4567"
-                        value={formData.phoneNumber}
-                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                        className="flex-1 bg-white"
-                        data-testid="input-phone-email"
-                      />
-                    </div>
-                    {phoneError && (
-                      <p className="text-red-500 text-xs mt-1">{phoneError}</p>
-                    )}
-                  </div>
-                )}
               </>
-            )}
-
-            {/* Phone Authentication Fields */}
-            {authMethod === 'phone' && (
+            ) : (
               <>
-                {verificationStep === 'phone' ? (
-                  <div>
-                    <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
-                      Mobile Phone Number*
-                    </Label>
-                    <div className="flex mt-1 space-x-2">
-                      <Select
-                        value={formData.countryCode}
-                        onValueChange={(value) => handleInputChange('countryCode', value)}
-                      >
-                        <SelectTrigger className="w-32 bg-white" data-testid="select-country-code">
-                          <SelectValue>
-                            {formData.countryCode && (() => {
-                              const selected = countryCodes.find(c => c.value === formData.countryCode);
-                              return selected ? (
-                                <div className="flex items-center space-x-1">
-                                  <span className="text-sm">{selected.flag}</span>
-                                  <span className="text-xs text-gray-500">{selected.country}</span>
-                                  <span className="font-mono text-xs">{selected.code}</span>
-                                </div>
-                              ) : formData.countryCode;
-                            })()}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent className="max-h-60">
-                          {countryCodes.map((country) => (
-                            <SelectItem 
-                              key={country.value} 
-                              value={country.value}
-                            >
-                              <div className="flex items-center space-x-2">
-                                <span className="text-lg">{country.flag}</span>
-                                <span className="text-xs text-gray-500">{country.country}</span>
-                                <span className="font-mono">{country.code}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Input
-                        id="phone"
-                        type="text"
-                        placeholder="555-123-4567"
-                        value={formData.phoneNumber}
-                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                        className="flex-1 bg-white"
-                        data-testid="input-phone"
-                      />
-                    </div>
-                    {phoneError && (
-                      <p className="mt-1 text-sm text-red-600">{phoneError}</p>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    <Label htmlFor="verificationCode" className="text-sm font-medium text-gray-700">
-                      Verification Code*
-                    </Label>
-                    <Input
-                      id="verificationCode"
-                      type="text"
-                      placeholder="Enter 6-digit code"
-                      value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value)}
-                      className="mt-1 bg-white"
-                      data-testid="input-verification-code"
-                      maxLength={6}
-                    />
-                    <p className="mt-1 text-sm text-gray-600">
-                      Check your phone for the verification code
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Phone number for email signup (optional) */}
-            {activeTab === 'signup' && authMethod === 'email' && (
-              <div>
-                <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
-                  Mobile Phone Number (optional for SMS reminders)
-                </Label>
-                <div className="flex mt-1 space-x-2">
-                  <Select
-                    value={formData.countryCode}
-                    onValueChange={(value) => handleInputChange('countryCode', value)}
-                  >
-                    <SelectTrigger className="w-32 bg-white" data-testid="select-country-code">
-                      <SelectValue>
-                        {formData.countryCode && (() => {
-                          const selected = countryCodes.find(c => c.value === formData.countryCode);
-                          return selected ? (
-                            <div className="flex items-center space-x-1">
-                              <span className="text-sm">{selected.flag}</span>
-                              <span className="text-xs text-gray-500">{selected.country}</span>
-                              <span className="font-mono text-xs">{selected.code}</span>
-                            </div>
-                          ) : formData.countryCode;
-                        })()}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      {countryCodes.map((country) => (
-                        <SelectItem 
-                          key={country.value} 
-                          value={country.value}
-                        >
-                          <div className="flex items-center space-x-2">
-                            <span className="text-lg">{country.flag}</span>
-                            <span className="text-xs text-gray-500">{country.country}</span>
-                            <span className="font-mono">{country.code}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                {/* Signup - Both Email AND Phone Required */}
+                <div>
+                  <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                    Email*
+                  </Label>
                   <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="123-456-7890"
-                    value={formData.phoneNumber}
-                    onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                    className={`flex-1 bg-white ${phoneError ? 'border-red-500' : ''}`}
-                    data-testid="input-phone-number"
+                    id="email"
+                    type="email"
+                    placeholder="e.g. jane@company.com"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                    className="mt-1 bg-white"
+                    data-testid="input-email"
                   />
                 </div>
-                {phoneError && (
-                  <p className="text-red-500 text-sm mt-1">{phoneError}</p>
-                )}
-              </div>
+
+                <div>
+                  <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
+                    Mobile Phone Number*
+                  </Label>
+                  <div className="flex mt-1 space-x-2">
+                    <Select
+                      value={formData.countryCode}
+                      onValueChange={(value) => handleInputChange('countryCode', value)}
+                    >
+                      <SelectTrigger className="w-32 bg-white" data-testid="select-country-code">
+                        <SelectValue>
+                          {formData.countryCode && (() => {
+                            const selected = countryCodes.find(c => c.value === formData.countryCode);
+                            return selected ? (
+                              <div className="flex items-center space-x-1">
+                                <span className="text-sm">{selected.flag}</span>
+                                <span className="text-xs text-gray-500">{selected.country}</span>
+                                <span className="font-mono text-xs">{selected.code}</span>
+                              </div>
+                            ) : formData.countryCode;
+                          })()}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {countryCodes.map((country) => (
+                          <SelectItem 
+                            key={country.value} 
+                            value={country.value}
+                          >
+                            <div className="flex items-center space-x-2">
+                              <span className="text-lg">{country.flag}</span>
+                              <span className="text-xs text-gray-500">{country.country}</span>
+                              <span className="font-mono">{country.code}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      id="phone"
+                      type="text"
+                      placeholder="555-123-4567"
+                      value={formData.phoneNumber}
+                      onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                      className="flex-1 bg-white"
+                      data-testid="input-phone"
+                    />
+                  </div>
+                  {phoneError && (
+                    <p className="text-red-500 text-xs mt-1">{phoneError}</p>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                    Password*
+                  </Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••••••"
+                    value={formData.password}
+                    onChange={(e) => handleInputChange('password', e.target.value)}
+                    className="mt-1 bg-white"
+                    data-testid="input-password"
+                  />
+                </div>
+              </>
             )}
 
             {activeTab === 'signin' && (
@@ -658,6 +413,7 @@ export default function Auth() {
               </div>
             )}
 
+            {/* Terms and Privacy for signup */}
             {activeTab === 'signup' && (
               <div className="flex items-start space-x-2">
                 <Checkbox
@@ -697,45 +453,21 @@ export default function Auth() {
 
             {/* Submit Button */}
             <Button
-              onClick={authMethod === 'email' ? handleEmailAuth : handlePhoneAuth}
+              onClick={handleAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
               disabled={
                 isSubmitting || 
                 isLoading || 
-                (authMethod === 'email' && (!formData.email.trim() || !formData.password.trim())) ||
-                (authMethod === 'phone' && verificationStep === 'phone' && (!formData.phoneNumber.trim() || Boolean(phoneError))) ||
-                (authMethod === 'phone' && verificationStep === 'code' && !verificationCode.trim()) ||
+                (!formData.email.trim() || !formData.password.trim()) ||
                 (activeTab === 'signup' && (!formData.firstName.trim() || !formData.lastName.trim())) ||
+                (activeTab === 'signup' && (!formData.phoneNumber.trim() || Boolean(phoneError))) ||
                 (activeTab === 'signup' && !smsConsent)
               }
               data-testid="button-continue"
             >
-              {authMethod === 'phone' && verificationStep === 'code' 
-                ? 'Verify Code'
-                : authMethod === 'phone' && verificationStep === 'phone'
-                ? 'Send Code'
-                : activeTab === 'signin' 
-                ? 'Log in' 
-                : 'Get started'
-              }
+              {activeTab === 'signin' ? 'Log in' : 'Get started'}
             </Button>
-
-            {/* Back button for phone verification step */}
-            {authMethod === 'phone' && verificationStep === 'code' && (
-              <Button
-                onClick={() => {
-                  setVerificationStep('phone');
-                  setVerificationCode('');
-                  setConfirmationResult(null);
-                }}
-                variant="outline"
-                className="w-full"
-                data-testid="button-back"
-              >
-                ← Back to phone number
-              </Button>
-            )}
 
             {activeTab === 'signin' && (
               <div className="text-center">
@@ -744,35 +476,67 @@ export default function Auth() {
                 </a>
               </div>
             )}
+
+            {activeTab === 'signup' && (
+              <div className="text-center text-sm text-gray-600">
+                Already have an account?{' '}
+                <a href="/login" className="text-primary hover:underline">
+                  Log in
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Right side - Image */}
-      <div className="hidden lg:block w-1/2 bg-gradient-to-br from-green-50 to-blue-50">
-        <div className="h-full flex items-center justify-center p-12">
-          <div className="text-center">
-            <div className="w-32 h-32 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-8">
-              <svg
-                className="w-16 h-16 text-primary"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z"
-                />
-              </svg>
+      {/* Right side - Hero content */}
+      <div 
+        className="hidden lg:flex lg:w-1/2 items-center justify-center p-12"
+        style={{
+          backgroundImage: 'linear-gradient(135deg, #22C55E 0%, #16A34A 100%)'
+        }}
+      >
+        <div className="text-center text-white">
+          <h2 className="text-4xl font-bold mb-6">
+            Never forget to connect again
+          </h2>
+          <p className="text-xl mb-8 text-green-100">
+            Remindrr™ helps you maintain meaningful relationships with intelligent reminders and AI-powered conversation suggestions.
+          </p>
+          <div className="grid grid-cols-1 gap-6 text-left">
+            <div className="flex items-start space-x-3">
+              <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-sm">✓</span>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1">Smart Reminders</h3>
+                <p className="text-green-100 text-sm">
+                  Set custom schedules to stay in touch with friends, family, and colleagues
+                </p>
+              </div>
             </div>
-            <h2 className="text-3xl font-bold text-gray-800 mb-4">
-              Stay Connected
-            </h2>
-            <p className="text-lg text-gray-600 max-w-md">
-              Join thousands who never lose touch with the people who matter most through intelligent reminders and meaningful connections.
-            </p>
+            <div className="flex items-start space-x-3">
+              <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-sm">✓</span>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1">AI Conversation Ideas</h3>
+                <p className="text-green-100 text-sm">
+                  Get personalized suggestions for what to talk about based on your history
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-3">
+              <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-sm">✓</span>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-1">Multi-Channel Notifications</h3>
+                <p className="text-green-100 text-sm">
+                  Receive reminders via email and SMS when it's time to reach out
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
