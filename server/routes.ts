@@ -1,20 +1,20 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
+import { initializeFirebaseAdmin, verifyFirebaseToken, isAdmin } from "./firebaseAuth";
 import { insertContactSchema, insertReminderSchema, insertInteractionSchema } from "@shared/schema";
 import { generateAISuggestions } from "./services/ai";
 import { scheduleOccurrenceGeneration, generateOccurrences } from "./services/jobs";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
+  // Initialize Firebase Admin SDK
+  initializeFirebaseAdmin();
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
@@ -40,9 +40,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Capture consent data after authentication
-  app.post('/api/auth/capture-consent', isAuthenticated, async (req: any, res) => {
+  app.post('/api/auth/capture-consent', verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const { smsConsent, smsConsentDate, phoneNumber, firstName, lastName } = req.body;
       const ipAddress = req.ip || req.connection.remoteAddress || 'unknown';
       
@@ -115,9 +115,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard routes
-  app.get("/api/dashboard/stats", isAuthenticated, async (req: any, res) => {
+  app.get("/api/dashboard/stats", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const stats = await storage.getDashboardStats(userId);
       res.json(stats);
     } catch (error) {
@@ -126,9 +126,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/dashboard/upcoming", isAuthenticated, async (req: any, res) => {
+  app.get("/api/dashboard/upcoming", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const limit = parseInt(req.query.limit as string) || 10;
       const upcoming = await storage.getUpcomingOccurrences(userId, limit);
       res.json(upcoming);
@@ -139,9 +139,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Contact routes
-  app.get("/api/contacts", isAuthenticated, async (req: any, res) => {
+  app.get("/api/contacts", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const search = req.query.search as string;
       const tags = req.query.tags ? (req.query.tags as string).split(',') : undefined;
       
@@ -153,9 +153,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/contacts/:id", isAuthenticated, async (req: any, res) => {
+  app.get("/api/contacts/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const contact = await storage.getContact(req.params.id, userId);
       
       if (!contact) {
@@ -169,9 +169,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/contacts", isAuthenticated, async (req: any, res) => {
+  app.post("/api/contacts", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const validatedData = insertContactSchema.parse({
         ...req.body,
         userId,
@@ -198,9 +198,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/contacts/:id", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/contacts/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const updates = req.body;
       
       const contact = await storage.updateContact(req.params.id, userId, updates);
@@ -221,9 +221,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/contacts/:id", isAuthenticated, async (req: any, res) => {
+  app.delete("/api/contacts/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       await storage.deleteContact(req.params.id, userId);
       
       res.status(204).send();
@@ -234,9 +234,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Reminder routes
-  app.get("/api/reminders", isAuthenticated, async (req: any, res) => {
+  app.get("/api/reminders", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const status = req.query.status as string || "active";
       
       const reminders = await storage.getReminders(userId, status);
@@ -247,9 +247,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/reminders/:id", isAuthenticated, async (req: any, res) => {
+  app.get("/api/reminders/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const reminder = await storage.getReminder(req.params.id, userId);
       
       if (!reminder) {
@@ -263,9 +263,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/reminders", isAuthenticated, async (req: any, res) => {
+  app.post("/api/reminders", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       // Convert date strings to Date objects for all timestamp fields
       const processedData = { ...req.body, userId };
       
@@ -308,9 +308,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/reminders/:id", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/reminders/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const updates = req.body;
       
       const reminder = await storage.updateReminder(req.params.id, userId, updates);
@@ -327,9 +327,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/reminders/:id", isAuthenticated, async (req: any, res) => {
+  app.delete("/api/reminders/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       await storage.deleteReminder(req.params.id, userId);
       
       res.status(204).send();
@@ -340,9 +340,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI suggestions route
-  app.post("/api/ai/suggestions", isAuthenticated, async (req: any, res) => {
+  app.post("/api/ai/suggestions", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const { contactId, context } = req.body;
       
       const user = await storage.getUser(userId);
@@ -371,9 +371,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Interaction routes
-  app.get("/api/interactions", isAuthenticated, async (req: any, res) => {
+  app.get("/api/interactions", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const contactId = req.query.contactId as string;
       const limit = parseInt(req.query.limit as string) || 50;
       
@@ -385,9 +385,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/interactions", isAuthenticated, async (req: any, res) => {
+  app.post("/api/interactions", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const validatedData = insertInteractionSchema.parse({
         ...req.body,
         userId,
@@ -405,9 +405,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Settings routes
-  app.get("/api/settings", isAuthenticated, async (req: any, res) => {
+  app.get("/api/settings", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -431,9 +431,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/settings", isAuthenticated, async (req: any, res) => {
+  app.patch("/api/settings", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const updates = req.body;
       
       // Validate allowed settings fields
@@ -458,9 +458,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test notification route
-  app.post("/api/settings/test-notification", isAuthenticated, async (req: any, res) => {
+  app.post("/api/settings/test-notification", verifyFirebaseToken, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.uid;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -540,7 +540,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Test endpoint for triggering notifications manually (development only)
-  app.post("/api/test/trigger-notifications", isAuthenticated, async (req: any, res) => {
+  app.post("/api/test/trigger-notifications", verifyFirebaseToken, async (req: any, res) => {
     try {
       console.log("Manually triggering notification dispatch...");
       const { handleDueDispatcher } = await import('./services/jobs');
