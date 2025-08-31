@@ -39,7 +39,13 @@ function Router() {
         <Route path="/terms" component={Terms} />
         <Route path="/verify-email-action" component={VerifyEmailAction} />
         <Route path="/" component={Landing} />
-        <Route component={Landing} /> {/* Catch all - redirect to landing */}
+        <Route>
+          {() => {
+            // Redirect any unmatched routes to root when not authenticated
+            window.location.href = '/';
+            return null;
+          }}
+        </Route>
       </Switch>
     );
   }
