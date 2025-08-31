@@ -11,15 +11,32 @@ export function initializeFirebaseAdmin() {
   try {
     // Check if Firebase app is already initialized
     if (getApps().length === 0) {
-      // For now, we'll skip Firebase initialization since we need to set up the project first
-      // This will be configured once we have the proper Firebase credentials
-      console.log('Firebase Admin SDK initialization skipped - credentials needed');
-      return;
+      // Check if we have the required environment variables
+      const projectId = process.env.FIREBASE_PROJECT_ID;
+      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+      const privateKey = process.env.FIREBASE_PRIVATE_KEY;
+      
+      if (!projectId || !clientEmail || !privateKey) {
+        console.log('Firebase Admin SDK initialization skipped - credentials needed');
+        return;
+      }
+
+      // Initialize Firebase Admin with credentials
+      app = initializeApp({
+        credential: admin.credential.cert({
+          projectId,
+          clientEmail,
+          privateKey: privateKey.replace(/\\n/g, '\n'), // Handle escaped newlines
+        }),
+        projectId,
+      });
+      
+      auth = getAuth(app);
+      console.log('Firebase Admin SDK initialized successfully');
+    } else {
+      app = getApps()[0];
+      auth = getAuth(app);
     }
-    
-    app = getApps()[0];
-    auth = getAuth(app);
-    console.log('Firebase Admin SDK initialized successfully');
   } catch (error) {
     console.error('Failed to initialize Firebase Admin SDK:', error);
     // Don't throw in development - allow the app to start
