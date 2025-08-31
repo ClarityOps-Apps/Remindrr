@@ -140,6 +140,15 @@ export default function Auth() {
           });
           return;
         }
+
+        if (!termsAccepted) {
+          toast({
+            title: 'Terms Required',
+            description: 'Please accept the terms of service and privacy policy to create an account.',
+            variant: 'destructive',
+          });
+          return;
+        }
         
         const result = await signup(formData.email, formData.password, formData.firstName, formData.lastName);
         if (result.success) {
