@@ -87,11 +87,17 @@ export function useAuth() {
       });
 
       // Send email verification with custom continue URL
-      const actionCodeSettings = {
-        url: `${window.location.origin}/verify-email-action`,
-        handleCodeInApp: true,
-      };
-      await sendEmailVerification(result.user, actionCodeSettings);
+      try {
+        const actionCodeSettings = {
+          url: `${window.location.origin}/verify-email-action`,
+          handleCodeInApp: true,
+        };
+        await sendEmailVerification(result.user, actionCodeSettings);
+      } catch (emailError) {
+        console.warn('Custom email settings failed, falling back to default:', emailError);
+        // Fallback to default email verification if custom settings fail
+        await sendEmailVerification(result.user);
+      }
       
       return { success: true, user: result.user };
     } catch (error: any) {
@@ -252,11 +258,17 @@ export function useAuth() {
   const resendVerificationEmail = async () => {
     try {
       if (auth.currentUser) {
-        const actionCodeSettings = {
-          url: `${window.location.origin}/verify-email-action`,
-          handleCodeInApp: true,
-        };
-        await sendEmailVerification(auth.currentUser, actionCodeSettings);
+        try {
+          const actionCodeSettings = {
+            url: `${window.location.origin}/verify-email-action`,
+            handleCodeInApp: true,
+          };
+          await sendEmailVerification(auth.currentUser, actionCodeSettings);
+        } catch (emailError) {
+          console.warn('Custom email settings failed, falling back to default:', emailError);
+          // Fallback to default email verification if custom settings fail
+          await sendEmailVerification(auth.currentUser);
+        }
         toast({
           title: 'Verification Email Sent',
           description: 'Please check your email for the verification link',
