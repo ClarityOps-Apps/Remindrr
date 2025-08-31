@@ -615,7 +615,7 @@ export default function Auth() {
                 isSubmitting || 
                 isLoading || 
                 (authMethod === 'email' && (!formData.email.trim() || !formData.password.trim())) ||
-                (authMethod === 'phone' && verificationStep === 'phone' && (!formData.phoneNumber.trim() || !!phoneError)) ||
+                (authMethod === 'phone' && verificationStep === 'phone' && (!formData.phoneNumber.trim() || Boolean(phoneError))) ||
                 (authMethod === 'phone' && verificationStep === 'code' && !verificationCode.trim()) ||
                 (activeTab === 'signup' && (!formData.firstName.trim() || !formData.lastName.trim())) ||
                 (activeTab === 'signup' && authMethod === 'phone' && !smsConsent) ||
