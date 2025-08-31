@@ -1,22 +1,11 @@
-import { MailService } from '@sendgrid/mail';
-import twilio from 'twilio';
+import { TransactionalEmailsApi, TransactionalEmailsApiApiKeys } from '@getbrevo/brevo';
 import { User, Contact, ReminderOccurrence } from "@shared/schema";
 import { AISuggestionOutput } from "./ai";
 
-// Email service setup
-const sendGridApiKey = process.env.SENDGRID_API_KEY || process.env.SENDGRID_KEY || "default-sendgrid-key";
-const mailService = new MailService();
-mailService.setApiKey(sendGridApiKey);
-
-// SMS service setup - only initialize if credentials are available
-const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID || process.env.TWILIO_SID;
-const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN || process.env.TWILIO_TOKEN;
-const twilioFromNumber = process.env.TWILIO_FROM || "+1234567890";
-
-let twilioClient: any = null;
-if (twilioAccountSid && twilioAuthToken && twilioAccountSid.startsWith('AC')) {
-  twilioClient = twilio(twilioAccountSid, twilioAuthToken);
-}
+// Brevo service setup
+const brevoApiKey = process.env.BREVO_API_KEY || "default-brevo-key";
+const transactionalEmailsApi = new TransactionalEmailsApi();
+transactionalEmailsApi.setApiKey(TransactionalEmailsApiApiKeys.apiKey, brevoApiKey);
 
 export async function sendEmailReminder(
   user: User,
@@ -95,17 +84,20 @@ View more details: ${shortLink || 'ReachBack Dashboard'}
   `;
 
   try {
-    const response = await mailService.send({
-      to: user.email,
-      from: process.env.FROM_EMAIL || 'noreply@reachback.app',
+    const response = await transactionalEmailsApi.sendTransacEmail({
+      to: [{ email: user.email, name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'User' }],
       subject,
-      text: textBody,
-      html: htmlBody,
+      textContent: textBody,
+      htmlContent: htmlBody,
+      sender: { 
+        email: process.env.FROM_EMAIL || 'noreply@clarityops.co',
+        name: 'Remindrr'
+      }
     });
 
     return {
       success: true,
-      messageId: response[0]?.headers?.['x-message-id'],
+      messageId: response.body?.messageId,
     };
   } catch (error: any) {
     console.error('Email sending failed:', error);
@@ -123,31 +115,42 @@ export async function sendSmsReminder(
   suggestions: AISuggestionOutput,
   shortLink?: string
 ): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  if (!twilioClient) {
-    return { success: false, error: "SMS service not configured" };
-  }
-
-  // For SMS, we need user's phone number - this would typically be stored in user profile
-  // For now, we'll skip SMS if no phone number configured
-  const userPhone = (user as any).phone;
+  // For SMS, we need user's phone number
+  const userPhone = user.phoneNumber;
   if (!userPhone) {
     return { success: false, error: "User phone number not configured" };
   }
 
   const firstName = contact.fullName.split(' ')[0];
-  const message = `Reminder: reach out to ${firstName}. Idea: ${suggestions.topics[0]}. ${shortLink || 'Check ReachBack for details.'}`;
+  const message = `Reminder: reach out to ${firstName}. Idea: ${suggestions.topics[0]}. ${shortLink || 'Check Remindrr for details.'}`;
 
   try {
-    const response = await twilioClient.messages.create({
-      from: twilioFromNumber,
-      to: userPhone,
-      body: message,
+    // Use Brevo SMS API via fetch
+    const response = await fetch('https://api.brevo.com/v3/transactionalSMS/send', {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'api-key': brevoApiKey,
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        sender: "Remindrr",
+        recipient: userPhone,
+        content: message,
+        type: "marketing"
+      })
     });
 
-    return {
-      success: true,
-      messageId: response.sid,
-    };
+    const result = await response.json();
+    
+    if (response.ok) {
+      return {
+        success: true,
+        messageId: result.reference,
+      };
+    } else {
+      throw new Error(result.message || 'SMS sending failed');
+    }
   } catch (error: any) {
     console.error('SMS sending failed:', error);
     return {
