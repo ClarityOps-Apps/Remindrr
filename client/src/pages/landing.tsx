@@ -76,7 +76,7 @@ export default function Landing() {
                 </div>
                 <h3 className="text-lg font-semibold mb-2">Your Data Is Secure</h3>
                 <p className="text-muted-foreground text-sm">
-                  The app takes privacy seriously - any private notes about contacts are encrypted before being stored in the database. The system uses AES-256 encryption, so even if someone gained access to the database, the notes would be unreadable without the encryption key.
+                  Your data is encrypted with AES-256 for maximum privacy and security.
                 </p>
               </CardContent>
             </Card>
