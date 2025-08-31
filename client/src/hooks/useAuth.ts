@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, sendEmailVerification } from 'firebase/auth';
+import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, sendEmailVerification, applyActionCode, verifyPasswordResetCode, checkActionCode } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -86,8 +86,12 @@ export function useAuth() {
         displayName: `${firstName} ${lastName}`,
       });
 
-      // Send email verification
-      await sendEmailVerification(result.user);
+      // Send email verification with custom continue URL
+      const actionCodeSettings = {
+        url: `${window.location.origin}/verify-email-action`,
+        handleCodeInApp: true,
+      };
+      await sendEmailVerification(result.user, actionCodeSettings);
       
       return { success: true, user: result.user };
     } catch (error: any) {
@@ -248,7 +252,11 @@ export function useAuth() {
   const resendVerificationEmail = async () => {
     try {
       if (auth.currentUser) {
-        await sendEmailVerification(auth.currentUser);
+        const actionCodeSettings = {
+          url: `${window.location.origin}/verify-email-action`,
+          handleCodeInApp: true,
+        };
+        await sendEmailVerification(auth.currentUser, actionCodeSettings);
         toast({
           title: 'Verification Email Sent',
           description: 'Please check your email for the verification link',
@@ -267,6 +275,50 @@ export function useAuth() {
           break;
         case 'auth/user-disabled':
           message = 'This account has been disabled';
+          break;
+      }
+      
+      toast({
+        title: 'Verification Failed',
+        description: message,
+        variant: 'destructive',
+      });
+      
+      return { success: false, error: message };
+    }
+  };
+
+  const handleEmailVerification = async (actionCode: string) => {
+    try {
+      await applyActionCode(auth, actionCode);
+      
+      // Reload the current user to get updated emailVerified status
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
+      }
+      
+      toast({
+        title: 'Email Verified!',
+        description: 'Your email has been successfully verified. Welcome to Remindrr™!',
+      });
+      
+      return { success: true };
+    } catch (error: any) {
+      console.error('Email verification error:', error);
+      let message = 'Failed to verify email';
+      
+      switch (error.code) {
+        case 'auth/expired-action-code':
+          message = 'The verification link has expired. Please request a new one.';
+          break;
+        case 'auth/invalid-action-code':
+          message = 'The verification link is invalid. Please request a new one.';
+          break;
+        case 'auth/user-disabled':
+          message = 'This account has been disabled.';
+          break;
+        case 'auth/user-not-found':
+          message = 'No account found for this verification link.';
           break;
       }
       
@@ -313,5 +365,6 @@ export function useAuth() {
     verifyPhoneCode,
     resendVerificationEmail,
     checkEmailVerification,
+    handleEmailVerification,
   };
 }

@@ -16,6 +16,7 @@ import Activity from "@/pages/activity";
 import Settings from "@/pages/settings";
 import Admin from "@/pages/admin";
 import VerifyEmail from "@/pages/verify-email";
+import VerifyEmailAction from "@/pages/verify-email-action";
 import Sidebar from "@/components/layout/sidebar";
 import MobileHeader from "@/components/layout/mobile-header";
 
@@ -31,7 +32,8 @@ function Router() {
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       
-      {/* Email verification route */}
+      {/* Email verification routes */}
+      <Route path="/verify-email-action" component={VerifyEmailAction} />
       {isAuthenticated && !isEmailVerified && (
         <Route path="/verify-email" component={VerifyEmail} />
       )}
