@@ -17,7 +17,6 @@ import Settings from "@/pages/settings";
 import Admin from "@/pages/admin";
 import VerifyEmail from "@/pages/verify-email";
 import VerifyEmailAction from "@/pages/verify-email-action";
-import ResetPassword from "@/pages/reset-password";
 import Sidebar from "@/components/layout/sidebar";
 import MobileHeader from "@/components/layout/mobile-header";
 
@@ -38,9 +37,6 @@ function Router() {
       {isAuthenticated && !isEmailVerified && (
         <Route path="/verify-email" component={VerifyEmail} />
       )}
-      
-      {/* Password reset route */}
-      <Route path="/reset-password" component={ResetPassword} />
       
       {isLoading ? (
         <Route path="/" component={() => <div>Loading...</div>} />
