@@ -11,7 +11,11 @@ import { useToast } from "@/hooks/use-toast";
 export default function Auth() {
   const [location, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
-  const { login, signup, isLoading } = useAuth();
+  const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
+  const [verificationStep, setVerificationStep] = useState<'phone' | 'code'>('phone'); // For phone auth flow
+  const [confirmationResult, setConfirmationResult] = useState<any>(null); // Firebase confirmation result
+  const [verificationCode, setVerificationCode] = useState('');
+  const { login, signup, sendPhoneVerification, verifyPhoneCode, isLoading } = useAuth();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -124,13 +128,13 @@ export default function Auth() {
   };
 
 
-  const handleAuth = async () => {
+  const handleEmailAuth = async () => {
     setShowMessage('');
     setIsSubmitting(true);
     
     try {
       if (activeTab === 'signin') {
-        // Handle login
+        // Handle email login
         const result = await login(formData.email, formData.password);
         if (result.success) {
           toast({
@@ -140,7 +144,7 @@ export default function Auth() {
           setLocation('/dashboard');
         }
       } else {
-        // Handle signup
+        // Handle email signup
         if (!formData.firstName.trim() || !formData.lastName.trim()) {
           toast({
             title: 'Missing Information',
@@ -150,21 +154,12 @@ export default function Auth() {
           return;
         }
         
-        if (!smsConsent || !formData.phoneNumber.trim() || phoneError) {
-          toast({
-            title: 'Missing Information',
-            description: 'Please provide phone number and SMS consent.',
-            variant: 'destructive',
-          });
-          return;
-        }
-        
         const result = await signup(formData.email, formData.password, formData.firstName, formData.lastName);
         if (result.success) {
-          // Store consent and user data for post-signup processing
-          localStorage.setItem('smsConsentGiven', 'true');
-          localStorage.setItem('smsConsentDate', new Date().toISOString());
-          if (formData.phoneNumber) {
+          // Store user data for post-signup processing
+          if (formData.phoneNumber && smsConsent) {
+            localStorage.setItem('smsConsentGiven', 'true');
+            localStorage.setItem('smsConsentDate', new Date().toISOString());
             const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
             const phoneCode = selectedCountry ? selectedCountry.code : '+1';
             localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
@@ -178,10 +173,90 @@ export default function Auth() {
         }
       }
     } catch (error) {
-      console.error('Authentication error:', error);
+      console.error('Email authentication error:', error);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handlePhoneAuth = async () => {
+    setShowMessage('');
+    setIsSubmitting(true);
+    
+    try {
+      if (verificationStep === 'phone') {
+        // Send verification code
+        if (!formData.phoneNumber.trim() || phoneError) {
+          toast({
+            title: 'Invalid Phone Number',
+            description: 'Please enter a valid phone number.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+        const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+        const fullPhoneNumber = `${phoneCode}${formData.phoneNumber.replace(/\D/g, '')}`;
+        
+        const result = await sendPhoneVerification(fullPhoneNumber);
+        if (result.success) {
+          setConfirmationResult(result.confirmationResult);
+          setVerificationStep('code');
+          toast({
+            title: 'Verification Code Sent',
+            description: 'Check your phone for the verification code.',
+          });
+        }
+      } else {
+        // Verify code and complete authentication
+        if (!verificationCode.trim()) {
+          toast({
+            title: 'Missing Code',
+            description: 'Please enter the verification code.',
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        const result = await verifyPhoneCode(
+          confirmationResult, 
+          verificationCode,
+          activeTab === 'signup' ? formData.firstName : undefined,
+          activeTab === 'signup' ? formData.lastName : undefined
+        );
+        
+        if (result.success) {
+          // Store consent and user data for phone signup
+          if (activeTab === 'signup' && smsConsent) {
+            localStorage.setItem('smsConsentGiven', 'true');
+            localStorage.setItem('smsConsentDate', new Date().toISOString());
+            const selectedCountry = countryCodes.find(c => c.value === formData.countryCode);
+            const phoneCode = selectedCountry ? selectedCountry.code : '+1';
+            localStorage.setItem('userPhoneNumber', `${phoneCode}${formData.phoneNumber}`);
+          }
+          
+          toast({
+            title: activeTab === 'signup' ? 'Account Created!' : 'Welcome back!',
+            description: activeTab === 'signup' 
+              ? 'Welcome to Remindrr™! Your account has been created successfully.'
+              : 'You have been successfully logged in.',
+          });
+          setLocation('/dashboard');
+        }
+      }
+    } catch (error) {
+      console.error('Phone authentication error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Reset phone auth flow when switching tabs or methods
+  const resetPhoneAuth = () => {
+    setVerificationStep('phone');
+    setConfirmationResult(null);
+    setVerificationCode('');
   };
 
   return (
@@ -224,12 +299,54 @@ export default function Auth() {
             </a>
           </div>
 
+          {/* Authentication Method Selection */}
+          <div className="mb-6">
+            <Label className="text-sm font-medium text-gray-700 mb-3 block">
+              Choose {activeTab === 'signin' ? 'sign in' : 'sign up'} method
+            </Label>
+            <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod('email');
+                  resetPhoneAuth();
+                }}
+                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                  authMethod === 'email'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+                data-testid="method-email"
+              >
+                📧 Email
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMethod('phone');
+                  resetPhoneAuth();
+                }}
+                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                  authMethod === 'phone'
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+                data-testid="method-phone"
+              >
+                📱 Phone
+              </button>
+            </div>
+          </div>
+
           {/* Helper Message */}
           {showMessage && (
             <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
               <p className="text-sm text-green-800">{showMessage}</p>
             </div>
           )}
+
+          {/* Hidden reCAPTCHA container for phone auth */}
+          <div id="recaptcha-container" style={{ display: 'none' }}></div>
 
           {/* Form */}
           <div className="space-y-6">
@@ -268,40 +385,125 @@ export default function Auth() {
               </>
             )}
 
-            <div>
-              <Label htmlFor="email" className="text-sm font-medium text-gray-700">
-                Email*
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="e.g. jane@company.com"
-                value={formData.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                className="mt-1 bg-white"
-                data-testid="input-email"
-              />
-            </div>
+            {/* Email Authentication Fields */}
+            {authMethod === 'email' && (
+              <>
+                <div>
+                  <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                    Email*
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="e.g. jane@company.com"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                    className="mt-1 bg-white"
+                    data-testid="input-email"
+                  />
+                </div>
 
-            <div>
-              <Label htmlFor="password" className="text-sm font-medium text-gray-700">
-                Password*
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••••••"
-                value={formData.password}
-                onChange={(e) => handleInputChange('password', e.target.value)}
-                className="mt-1 bg-white"
-                data-testid="input-password"
-              />
-            </div>
+                <div>
+                  <Label htmlFor="password" className="text-sm font-medium text-gray-700">
+                    Password*
+                  </Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••••••"
+                    value={formData.password}
+                    onChange={(e) => handleInputChange('password', e.target.value)}
+                    className="mt-1 bg-white"
+                    data-testid="input-password"
+                  />
+                </div>
+              </>
+            )}
 
-            {activeTab === 'signup' && (
+            {/* Phone Authentication Fields */}
+            {authMethod === 'phone' && (
+              <>
+                {verificationStep === 'phone' ? (
+                  <div>
+                    <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
+                      Mobile Phone Number*
+                    </Label>
+                    <div className="flex mt-1 space-x-2">
+                      <Select
+                        value={formData.countryCode}
+                        onValueChange={(value) => handleInputChange('countryCode', value)}
+                      >
+                        <SelectTrigger className="w-32 bg-white" data-testid="select-country-code">
+                          <SelectValue>
+                            {formData.countryCode && (() => {
+                              const selected = countryCodes.find(c => c.value === formData.countryCode);
+                              return selected ? (
+                                <div className="flex items-center space-x-1">
+                                  <span className="text-sm">{selected.flag}</span>
+                                  <span className="text-xs text-gray-500">{selected.country}</span>
+                                  <span className="font-mono text-xs">{selected.code}</span>
+                                </div>
+                              ) : formData.countryCode;
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent className="max-h-60">
+                          {countryCodes.map((country) => (
+                            <SelectItem 
+                              key={country.value} 
+                              value={country.value}
+                            >
+                              <div className="flex items-center space-x-2">
+                                <span className="text-lg">{country.flag}</span>
+                                <span className="text-xs text-gray-500">{country.country}</span>
+                                <span className="font-mono">{country.code}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        id="phone"
+                        type="text"
+                        placeholder="555-123-4567"
+                        value={formData.phoneNumber}
+                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                        className="flex-1 bg-white"
+                        data-testid="input-phone"
+                      />
+                    </div>
+                    {phoneError && (
+                      <p className="mt-1 text-sm text-red-600">{phoneError}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <Label htmlFor="verificationCode" className="text-sm font-medium text-gray-700">
+                      Verification Code*
+                    </Label>
+                    <Input
+                      id="verificationCode"
+                      type="text"
+                      placeholder="Enter 6-digit code"
+                      value={verificationCode}
+                      onChange={(e) => setVerificationCode(e.target.value)}
+                      className="mt-1 bg-white"
+                      data-testid="input-verification-code"
+                      maxLength={6}
+                    />
+                    <p className="mt-1 text-sm text-gray-600">
+                      Check your phone for the verification code
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Phone number for email signup (optional) */}
+            {activeTab === 'signup' && authMethod === 'email' && (
               <div>
                 <Label htmlFor="phone" className="text-sm font-medium text-gray-700">
-                  Mobile Phone Number*
+                  Mobile Phone Number (optional for SMS reminders)
                 </Label>
                 <div className="flex mt-1 space-x-2">
                   <Select
@@ -388,8 +590,8 @@ export default function Auth() {
               </div>
             )}
 
-            {/* SMS Consent - Only for new account creation */}
-            {activeTab === 'signup' && (
+            {/* SMS Consent - Only for signup with phone or email with phone number */}
+            {activeTab === 'signup' && (authMethod === 'phone' || (authMethod === 'email' && formData.phoneNumber.trim())) && (
               <div className="flex items-start space-x-2">
                 <Checkbox
                   id="smsConsent"
@@ -404,15 +606,48 @@ export default function Auth() {
               </div>
             )}
 
+            {/* Submit Button */}
             <Button
-              onClick={handleAuth}
+              onClick={authMethod === 'email' ? handleEmailAuth : handlePhoneAuth}
               className="w-full bg-primary hover:bg-primary/90 text-white py-3"
               size="lg"
-              disabled={isSubmitting || isLoading || !formData.email.trim() || !formData.password.trim() || (activeTab === 'signup' && (!smsConsent || !formData.phoneNumber.trim() || !!phoneError || !formData.firstName.trim() || !formData.lastName.trim()))}
+              disabled={
+                isSubmitting || 
+                isLoading || 
+                (authMethod === 'email' && (!formData.email.trim() || !formData.password.trim())) ||
+                (authMethod === 'phone' && verificationStep === 'phone' && (!formData.phoneNumber.trim() || !!phoneError)) ||
+                (authMethod === 'phone' && verificationStep === 'code' && !verificationCode.trim()) ||
+                (activeTab === 'signup' && (!formData.firstName.trim() || !formData.lastName.trim())) ||
+                (activeTab === 'signup' && authMethod === 'phone' && !smsConsent) ||
+                (activeTab === 'signup' && authMethod === 'email' && formData.phoneNumber.trim() && !smsConsent)
+              }
               data-testid="button-continue"
             >
-              {activeTab === 'signin' ? 'Log in' : 'Get started'}
+              {authMethod === 'phone' && verificationStep === 'code' 
+                ? 'Verify Code'
+                : authMethod === 'phone' && verificationStep === 'phone'
+                ? 'Send Code'
+                : activeTab === 'signin' 
+                ? 'Log in' 
+                : 'Get started'
+              }
             </Button>
+
+            {/* Back button for phone verification step */}
+            {authMethod === 'phone' && verificationStep === 'code' && (
+              <Button
+                onClick={() => {
+                  setVerificationStep('phone');
+                  setVerificationCode('');
+                  setConfirmationResult(null);
+                }}
+                variant="outline"
+                className="w-full"
+                data-testid="button-back"
+              >
+                ← Back to phone number
+              </Button>
+            )}
 
             {activeTab === 'signin' && (
               <div className="text-center">
