@@ -140,8 +140,8 @@ export function useAuth() {
         title: 'Logged Out',
         description: 'You have been successfully logged out',
       });
-      // Let Firebase auth state change handle the redirect naturally
-      // No manual redirect needed - the router will automatically show Landing page
+      // Navigate to root to avoid 404 on protected route URLs
+      window.location.href = '/';
     } catch (error) {
       console.error('Logout error:', error);
       toast({
