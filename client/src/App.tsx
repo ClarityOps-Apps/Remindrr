@@ -23,49 +23,48 @@ import MobileHeader from "@/components/layout/mobile-header";
 function Router() {
   const { isAuthenticated, isEmailVerified, isLoading } = useAuth();
 
+  // If loading, show loading state
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  // If not authenticated, only show public routes
+  if (!isAuthenticated) {
+    return (
+      <Switch>
+        <Route path="/auth" component={Auth} />
+        <Route path="/login" component={Auth} />
+        <Route path="/newaccount" component={Auth} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/verify-email-action" component={VerifyEmailAction} />
+        <Route path="/" component={Landing} />
+        <Route component={Landing} /> {/* Catch all - redirect to landing */}
+      </Switch>
+    );
+  }
+
+  // If authenticated but email not verified
+  if (!isEmailVerified) {
+    return (
+      <Switch>
+        <Route path="/verify-email" component={VerifyEmail} />
+        <Route path="/verify-email-action" component={VerifyEmailAction} />
+        <Route component={VerifyEmail} /> {/* Catch all - redirect to verify email */}
+      </Switch>
+    );
+  }
+
+  // If fully authenticated, show protected routes
   return (
     <Switch>
-      {/* Public routes - always available */}
-      <Route path="/auth" component={Auth} />
-      <Route path="/login" component={Auth} />
-      <Route path="/newaccount" component={Auth} />
-      <Route path="/privacy" component={Privacy} />
-      <Route path="/terms" component={Terms} />
-      <Route path="/verify-email-action" component={VerifyEmailAction} />
-      
-      {/* Email verification route for authenticated users */}
-      {isAuthenticated && !isEmailVerified && (
-        <Route path="/verify-email" component={VerifyEmail} />
-      )}
-      
-      {/* Protected routes for fully authenticated users */}
-      {isAuthenticated && isEmailVerified && (
-        <>
-          <Route path="/dashboard" component={Dashboard} />
-          <Route path="/contacts" component={Contacts} />
-          <Route path="/reminders" component={Reminders} />
-          <Route path="/activity" component={Activity} />
-          <Route path="/settings" component={Settings} />
-          <Route path="/admin" component={Admin} />
-        </>
-      )}
-      
-      {/* Root route handling */}
-      <Route path="/">
-        {() => {
-          if (isLoading) {
-            return <div>Loading...</div>;
-          } else if (!isAuthenticated) {
-            return <Landing />;
-          } else if (!isEmailVerified) {
-            return <VerifyEmail />;
-          } else {
-            return <Dashboard />;
-          }
-        }}
-      </Route>
-      
-      {/* 404 route - only for unmatched paths */}
+      <Route path="/" component={Dashboard} />
+      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/contacts" component={Contacts} />
+      <Route path="/reminders" component={Reminders} />
+      <Route path="/activity" component={Activity} />
+      <Route path="/settings" component={Settings} />
+      <Route path="/admin" component={Admin} />
       <Route component={NotFound} />
     </Switch>
   );
