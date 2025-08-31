@@ -15,24 +15,33 @@ import Reminders from "@/pages/reminders";
 import Activity from "@/pages/activity";
 import Settings from "@/pages/settings";
 import Admin from "@/pages/admin";
+import VerifyEmail from "@/pages/verify-email";
 import Sidebar from "@/components/layout/sidebar";
 import MobileHeader from "@/components/layout/mobile-header";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isEmailVerified, isLoading } = useAuth();
 
   return (
     <Switch>
       {/* Public routes */}
+      <Route path="/auth" component={Auth} />
       <Route path="/login" component={Auth} />
       <Route path="/newaccount" component={Auth} />
       <Route path="/privacy" component={Privacy} />
       <Route path="/terms" component={Terms} />
       
+      {/* Email verification route */}
+      {isAuthenticated && !isEmailVerified && (
+        <Route path="/verify-email" component={VerifyEmail} />
+      )}
+      
       {isLoading ? (
         <Route path="/" component={() => <div>Loading...</div>} />
       ) : !isAuthenticated ? (
         <Route path="/" component={Landing} />
+      ) : !isEmailVerified ? (
+        <Route path="/" component={VerifyEmail} />
       ) : (
         <>
           <Route path="/" component={Dashboard} />
@@ -64,12 +73,12 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
 }
 
 function AppContent() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isEmailVerified, isLoading } = useAuth();
 
   return (
     <>
       <Toaster />
-      {!isLoading && isAuthenticated ? (
+      {!isLoading && isAuthenticated && isEmailVerified ? (
         <AuthenticatedLayout>
           <Router />
         </AuthenticatedLayout>

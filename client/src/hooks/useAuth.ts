@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult } from 'firebase/auth';
+import { User, onAuthStateChanged, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, RecaptchaVerifier, signInWithPhoneNumber, ConfirmationResult, sendEmailVerification } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -85,6 +85,9 @@ export function useAuth() {
       await updateProfile(result.user, {
         displayName: `${firstName} ${lastName}`,
       });
+
+      // Send email verification
+      await sendEmailVerification(result.user);
       
       return { success: true, user: result.user };
     } catch (error: any) {
@@ -242,6 +245,54 @@ export function useAuth() {
     }
   };
 
+  const resendVerificationEmail = async () => {
+    try {
+      if (auth.currentUser) {
+        await sendEmailVerification(auth.currentUser);
+        toast({
+          title: 'Verification Email Sent',
+          description: 'Please check your email for the verification link',
+        });
+        return { success: true };
+      } else {
+        return { success: false, error: 'No user logged in' };
+      }
+    } catch (error: any) {
+      console.error('Email verification error:', error);
+      let message = 'Failed to send verification email';
+      
+      switch (error.code) {
+        case 'auth/too-many-requests':
+          message = 'Too many requests. Please wait before requesting another email';
+          break;
+        case 'auth/user-disabled':
+          message = 'This account has been disabled';
+          break;
+      }
+      
+      toast({
+        title: 'Verification Failed',
+        description: message,
+        variant: 'destructive',
+      });
+      
+      return { success: false, error: message };
+    }
+  };
+
+  const checkEmailVerification = async () => {
+    try {
+      if (auth.currentUser) {
+        await auth.currentUser.reload();
+        return auth.currentUser.emailVerified;
+      }
+      return false;
+    } catch (error) {
+      console.error('Email verification check error:', error);
+      return false;
+    }
+  };
+
   // Check if user has admin privileges  
   const isAdmin = user && (
     import.meta.env.VITE_NODE_ENV === 'development' || 
@@ -252,6 +303,7 @@ export function useAuth() {
     user,
     isLoading,
     isAuthenticated: !!user,
+    isEmailVerified: !!user?.emailVerified,
     isAdmin,
     login,
     signup,
@@ -259,5 +311,7 @@ export function useAuth() {
     getIdToken,
     sendPhoneVerification,
     verifyPhoneCode,
+    resendVerificationEmail,
+    checkEmailVerification,
   };
 }
