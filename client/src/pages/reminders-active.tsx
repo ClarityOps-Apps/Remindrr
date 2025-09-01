@@ -206,6 +206,7 @@ export default function RemindersActive() {
                         {reminder.nextOccurrence && settings && (
                           <span>Next: {(() => {
                             try {
+                              if (!reminder.nextOccurrence) return 'No date';
                               const date = new Date(reminder.nextOccurrence);
                               if (isNaN(date.getTime())) return 'Invalid date';
                               return formatInTimeZone(date, settings.timezone || 'America/Los_Angeles', "MMM d, yyyy 'at' h:mm a");
@@ -370,6 +371,7 @@ export default function RemindersActive() {
                         {reminder.specificAt && settings && (
                           <span>Completed: {(() => {
                             try {
+                              if (!reminder.specificAt) return 'No date';
                               const date = new Date(reminder.specificAt);
                               if (isNaN(date.getTime())) return 'Invalid date';
                               return formatInTimeZone(date, settings.timezone || 'America/Los_Angeles', "MMM d, yyyy");
