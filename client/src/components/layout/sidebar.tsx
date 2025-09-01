@@ -35,7 +35,7 @@ export default function Sidebar() {
     <aside className="hidden lg:fixed lg:left-0 lg:top-0 lg:h-full lg:w-64 lg:bg-card lg:border-r lg:border-border lg:flex lg:flex-col lg:z-30">
       <div className="p-6">
         <h1 className="text-2xl font-bold text-primary">Remindrr™</h1>
-        <p className="text-sm text-muted-foreground mt-1">Stay connected with those who matter</p>
+        <p className="text-sm text-muted-foreground mt-1">Never forget again.</p>
       </div>
       
       <nav className="flex-1 px-4" data-testid="sidebar-navigation">
