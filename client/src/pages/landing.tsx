@@ -10,6 +10,35 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="flex items-center">
+            <h1 className="text-2xl font-bold text-primary">
+              Remindrr<span className="text-lg align-super relative -top-1">™</span>
+            </h1>
+          </div>
+          
+          <div className="flex items-center space-x-4">
+            <a 
+              href="/login" 
+              className="text-gray-600 hover:text-gray-800 font-medium transition-colors"
+              data-testid="link-sign-in"
+            >
+              Sign In
+            </a>
+            <Button 
+              onClick={() => window.location.href = "/newaccount"}
+              size="sm"
+              className="px-4 py-2"
+              data-testid="button-header-get-started"
+            >
+              Get Started
+            </Button>
+          </div>
+        </div>
+      </header>
+      
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-4xl">
           <div className="text-center mb-12">
