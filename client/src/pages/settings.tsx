@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useOnboarding } from "@/hooks/use-onboarding";
 
 interface UserSettings {
   timezone: string;
@@ -33,6 +34,7 @@ export default function Settings() {
   const [quietEnd, setQuietEnd] = useState("07:00");
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { startTour } = useOnboarding();
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -482,6 +484,32 @@ export default function Settings() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Help & Support */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Help & Support</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+              <div>
+                <p className="font-medium text-sm">Take the App Tour</p>
+                <p className="text-xs text-muted-foreground">Learn how to use Remindrr with a guided walkthrough</p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={startTour}
+                className="flex items-center space-x-2"
+                data-testid="button-start-tour"
+              >
+                <i className="fas fa-play-circle"></i>
+                <span>Start Tour</span>
+              </Button>
             </div>
           </div>
         </CardContent>

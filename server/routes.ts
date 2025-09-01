@@ -694,6 +694,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Onboarding routes
+  app.get("/api/onboarding", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json({
+        hasCompletedTour: user.hasCompletedTour,
+        tourCompletedAt: user.tourCompletedAt,
+        lastSeenFeature: user.lastSeenFeature
+      });
+    } catch (error) {
+      console.error("Error fetching onboarding state:", error);
+      res.status(500).json({ message: "Failed to fetch onboarding state" });
+    }
+  });
+
+  app.patch("/api/onboarding", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const updates = req.body;
+      
+      // Validate allowed fields
+      const allowedFields = ['hasCompletedTour', 'tourCompletedAt', 'lastSeenFeature'];
+      const filteredUpdates = Object.keys(updates)
+        .filter(key => allowedFields.includes(key))
+        .reduce((obj, key) => {
+          obj[key] = updates[key];
+          return obj;
+        }, {} as any);
+
+      if (Object.keys(filteredUpdates).length === 0) {
+        return res.status(400).json({ message: "No valid fields to update" });
+      }
+
+      // Convert date strings to Date objects
+      if (filteredUpdates.tourCompletedAt && typeof filteredUpdates.tourCompletedAt === 'string') {
+        filteredUpdates.tourCompletedAt = new Date(filteredUpdates.tourCompletedAt);
+      }
+
+      const user = await storage.updateUserSettings(userId, filteredUpdates);
+      
+      res.json({
+        hasCompletedTour: user.hasCompletedTour,
+        tourCompletedAt: user.tourCompletedAt,
+        lastSeenFeature: user.lastSeenFeature
+      });
+    } catch (error) {
+      console.error("Error updating onboarding state:", error);
+      res.status(500).json({ message: "Failed to update onboarding state" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

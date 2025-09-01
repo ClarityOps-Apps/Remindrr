@@ -54,6 +54,9 @@ export const users = pgTable("users", {
   smsConsentGiven: boolean("sms_consent_given").default(false),
   smsConsentDate: timestamp("sms_consent_date"),
   smsConsentIpAddress: varchar("sms_consent_ip_address"),
+  hasCompletedTour: boolean("has_completed_tour").default(false),
+  tourCompletedAt: timestamp("tour_completed_at"),
+  lastSeenFeature: varchar("last_seen_feature"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
