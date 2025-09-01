@@ -290,108 +290,116 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
         {/* Scheduling */}
         <Card className="hover-lift">
           <CardContent className="p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <Calendar className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-semibold">When to Remind</h3>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Time Section */}
               <div>
-                <label className="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                  <input
-                    type="radio"
-                    name="schedulingMode"
-                    value="days"
-                    checked={schedulingMode === 'days'}
-                    onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
-                    className="mr-3"
-                  />
-                  <div className="flex-1">
-                    <div className="font-medium">Days from now</div>
-                    <div className="text-sm text-gray-500">Quick and flexible</div>
-                    {schedulingMode === 'days' && (
-                      <div className="mt-3">
-                        <Input
-                          type="number"
-                          value={daysFromNow}
-                          onChange={(e) => setDaysFromNow(parseInt(e.target.value) || 1)}
-                          min="1"
-                          max="365"
-                          className="w-20"
-                          data-testid="input-days-from-now"
-                        />
-                        <span className="ml-2 text-gray-600">days</span>
-                      </div>
-                    )}
-                  </div>
-                </label>
-              </div>
-              
-              <div>
-                <label className="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                  <input
-                    type="radio"
-                    name="schedulingMode"
-                    value="date"
-                    checked={schedulingMode === 'date'}
-                    onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
-                    className="mr-3"
-                  />
-                  <div className="flex-1">
-                    <div className="font-medium">Specific date</div>
-                    <div className="text-sm text-gray-500">Pick exact date</div>
-                    {schedulingMode === 'date' && (
-                      <div className="mt-3">
-                        <Input
-                          type="date"
-                          value={specificDate}
-                          onChange={(e) => setSpecificDate(e.target.value)}
-                          className="w-full"
-                          data-testid="input-specific-date"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            {/* Time selection */}
-            <div className="mt-6 pt-6 border-t border-gray-200">
-              <div className="flex items-center space-x-3 mb-3">
-                <Clock className="w-4 h-4 text-primary" />
-                <span className="font-medium">Reminder Time</span>
-              </div>
-              
-              <div className="flex items-center space-x-4">
-                <label className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    name="timeMode"
-                    checked={useDefaultTime}
-                    onChange={() => setUseDefaultTime(true)}
-                  />
-                  <span className="text-sm">Default ({formatDefaultTime()})</span>
-                </label>
+                <div className="flex items-center space-x-3 mb-4">
+                  <Clock className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold">Remindrr™ Time</h3>
+                </div>
                 
-                <label className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    name="timeMode"
-                    checked={!useDefaultTime}
-                    onChange={() => setUseDefaultTime(false)}
-                  />
-                  <span className="text-sm">Custom time</span>
-                  {!useDefaultTime && (
-                    <Input
-                      type="time"
-                      value={customTime}
-                      onChange={(e) => setCustomTime(e.target.value)}
-                      className="w-24 ml-2"
-                      data-testid="input-custom-time"
+                <div className="space-y-3">
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="timeMode"
+                      checked={useDefaultTime}
+                      onChange={() => setUseDefaultTime(true)}
+                      className="text-primary"
                     />
+                    <span className="font-medium">Default (9:00 AM)</span>
+                  </label>
+                  
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="timeMode"
+                      checked={!useDefaultTime}
+                      onChange={() => setUseDefaultTime(false)}
+                      className="text-primary"
+                    />
+                    <span className="font-medium">Custom time</span>
+                  </label>
+                  
+                  {!useDefaultTime && (
+                    <div className="ml-6">
+                      <Input
+                        type="time"
+                        value={customTime}
+                        onChange={(e) => setCustomTime(e.target.value)}
+                        className="w-32"
+                        data-testid="input-custom-time"
+                      />
+                    </div>
                   )}
-                </label>
+                </div>
+              </div>
+
+              {/* Date Section */}
+              <div>
+                <div className="flex items-center space-x-3 mb-4">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold">Remindrr™ Date</h3>
+                </div>
+                
+                <div className="space-y-3">
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="schedulingMode"
+                      value="date"
+                      checked={schedulingMode === 'date'}
+                      onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
+                      className="text-primary"
+                    />
+                    <div>
+                      <div className="font-medium">Specific date</div>
+                      <div className="text-sm text-gray-500">Pick exact date</div>
+                    </div>
+                  </label>
+                  
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="schedulingMode"
+                      value="days"
+                      checked={schedulingMode === 'days'}
+                      onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
+                      className="text-primary"
+                    />
+                    <div>
+                      <div className="font-medium"># of days from now</div>
+                      <div className="text-sm text-gray-500 flex items-center space-x-2">
+                        {schedulingMode === 'days' && (
+                          <>
+                            <Input
+                              type="number"
+                              value={daysFromNow}
+                              onChange={(e) => setDaysFromNow(parseInt(e.target.value) || 1)}
+                              min="1"
+                              max="365"
+                              className="w-16 h-6 text-xs"
+                              data-testid="input-days-from-now"
+                            />
+                            <span>days</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </label>
+                  
+                  {schedulingMode === 'date' && (
+                    <div className="ml-6">
+                      <Input
+                        type="date"
+                        value={specificDate}
+                        onChange={(e) => setSpecificDate(e.target.value)}
+                        className="w-full"
+                        data-testid="input-specific-date"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </CardContent>
