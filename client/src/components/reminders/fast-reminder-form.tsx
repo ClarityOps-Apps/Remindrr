@@ -95,6 +95,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
   const [specificDate, setSpecificDate] = useState("");
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifySms, setNotifySms] = useState(false);
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [useDefaultTime, setUseDefaultTime] = useState(true);
   const [customTime, setCustomTime] = useState("09:00");
 
@@ -211,6 +212,8 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
       reasonOverride: reasonText || undefined,
       notifyEmail,
       notifySms,
+      saveAsTemplate,
+      templateType: mode,
     };
 
     onSubmit(submitData);
@@ -515,6 +518,33 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
             </div>
           </CardContent>
         </Card>
+
+        {/* Save as Template Option - Only show when creating new reminders */}
+        {!reminder && (
+          <Card className="hover-lift">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3">
+                <Checkbox
+                  id="saveAsTemplate"
+                  checked={saveAsTemplate}
+                  onCheckedChange={(checked) => setSaveAsTemplate(checked === true)}
+                  data-testid="checkbox-save-as-template"
+                />
+                <div>
+                  <label htmlFor="saveAsTemplate" className="font-medium cursor-pointer">
+                    Save this Remindrr™ as a template
+                  </label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {template 
+                      ? "Save this modified configuration as a new template for future use"
+                      : "Save this configuration for future use so you can quickly create similar reminders"
+                    }
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Actions */}
         <div className="flex justify-between items-center pt-6">
