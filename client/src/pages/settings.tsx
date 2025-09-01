@@ -503,7 +503,10 @@ export default function Settings() {
               </div>
               <Button
                 variant="outline"
-                onClick={startTour}
+                onClick={() => {
+                  console.log('🔥 Start Tour button clicked in Settings!');
+                  startTour();
+                }}
                 className="flex items-center space-x-2"
                 data-testid="button-start-tour"
               >

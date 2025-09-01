@@ -41,9 +41,14 @@ export function useOnboarding() {
   }, [onboardingState, isManualTour]);
 
   const startTour = () => {
+    console.log('🚀 Start Tour button clicked!');
+    console.log('Before: isTourOpen =', isTourOpen, 'isManualTour =', isManualTour);
+    
     // Open tour immediately with manual flag
     setIsManualTour(true);
     setIsTourOpen(true);
+    
+    console.log('After: Set isTourOpen = true, isManualTour = true');
   };
 
   const closeTour = () => {
