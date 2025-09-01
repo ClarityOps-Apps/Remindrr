@@ -42,16 +42,10 @@ export function useOnboarding() {
   const startTour = () => {
     console.log('Starting tour manually from Settings');
     
-    // Open tour immediately for instant response
+    // Open tour immediately - no waiting for API
     setIsTourOpen(true);
     
-    // Reset completion state in background (non-blocking)
-    updateOnboardingMutation.mutate({
-      hasCompletedTour: false,
-      tourCompletedAt: null
-    });
-    
-    console.log('Tour opened immediately, reset completion state in background');
+    console.log('Tour opened immediately');
   };
 
   const closeTour = () => {
@@ -60,9 +54,10 @@ export function useOnboarding() {
 
   const completeTour = () => {
     setIsTourOpen(false);
+    // Reset completion state so manual start works next time
     updateOnboardingMutation.mutate({
-      hasCompletedTour: true,
-      tourCompletedAt: new Date().toISOString()
+      hasCompletedTour: false,
+      tourCompletedAt: null
     });
   };
 
