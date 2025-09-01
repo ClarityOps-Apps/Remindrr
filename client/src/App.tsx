@@ -22,6 +22,8 @@ import VerifyEmail from "@/pages/verify-email";
 import VerifyEmailAction from "@/pages/verify-email-action";
 import Sidebar from "@/components/layout/sidebar";
 import MobileHeader from "@/components/layout/mobile-header";
+import OnboardingTour from "@/components/onboarding/onboarding-tour";
+import { useOnboarding } from "@/hooks/use-onboarding";
 
 function Router() {
   const { isAuthenticated, isEmailVerified, isLoading } = useAuth();
@@ -95,6 +97,8 @@ function Router() {
 }
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
+  const { isTourOpen, closeTour, completeTour } = useOnboarding();
+
   return (
     <div className="min-h-screen bg-background">
       <Sidebar />
@@ -104,6 +108,13 @@ function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+      
+      {/* Onboarding Tour */}
+      <OnboardingTour
+        isOpen={isTourOpen}
+        onClose={closeTour}
+        onComplete={completeTour}
+      />
     </div>
   );
 }
