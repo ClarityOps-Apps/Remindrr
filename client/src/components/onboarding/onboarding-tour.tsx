@@ -193,7 +193,7 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
   return (
     <div className="fixed inset-0 z-[9999]" ref={overlayRef}>
       {/* Dark overlay with cutout for highlighted element */}
-      <div className="absolute inset-0 bg-black/60" />
+      <div className="absolute inset-0" style={{ backgroundColor: '#666666', opacity: 0.8 }} />
       
       {/* Highlight ring for targeted elements */}
       {currentStepData.target !== 'body' && (
@@ -207,7 +207,7 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
             left: highlightPosition.left,
             width: highlightPosition.width,
             height: highlightPosition.height,
-            boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.6)',
+            boxShadow: '0 0 0 9999px #666666CC',
           }}
         />
       )}
