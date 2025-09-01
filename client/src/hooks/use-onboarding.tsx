@@ -9,8 +9,6 @@ interface OnboardingState {
 }
 
 export function useOnboarding() {
-  const [isTourOpen, setIsTourOpen] = useState(false);
-  const [isManualTour, setIsManualTour] = useState(false);
   const queryClient = useQueryClient();
 
   // Fetch user's onboarding state
@@ -18,6 +16,19 @@ export function useOnboarding() {
     queryKey: ['/api/onboarding'],
     retry: false,
   });
+
+  // Use a reactive query for tour state that all instances can subscribe to
+  const { data: isTourOpen = false } = useQuery({
+    queryKey: ['tour-open'],
+    queryFn: () => false, // Default value
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const setTourOpen = (open: boolean) => {
+    queryClient.setQueryData(['tour-open'], open);
+  };
 
   // Mutation to update onboarding state
   const updateOnboardingMutation = useMutation({
@@ -29,44 +40,37 @@ export function useOnboarding() {
     }
   });
 
-  // Check if user should see the tour on first visit (only for automatic, not manual)
+  // Check if user should see the tour on first visit
   useEffect(() => {
-    if (onboardingState && !onboardingState.hasCompletedTour && !isManualTour) {
+    if (onboardingState && !onboardingState.hasCompletedTour && !isTourOpen) {
       // Add a small delay to let the page load first
       const timer = setTimeout(() => {
-        setIsTourOpen(true);
+        setTourOpen(true);
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [onboardingState, isManualTour]);
+  }, [onboardingState, isTourOpen]);
 
   const startTour = () => {
     console.log('🚀 Start Tour button clicked!');
-    console.log('Before: isTourOpen =', isTourOpen, 'isManualTour =', isManualTour);
+    console.log('Before: isTourOpen =', isTourOpen);
     
-    // Open tour immediately with manual flag
-    setIsManualTour(true);
-    setIsTourOpen(true);
+    // Open tour immediately using global state
+    setTourOpen(true);
     
-    console.log('After: Set isTourOpen = true, isManualTour = true');
+    console.log('After: Set isTourOpen = true');
   };
 
   const closeTour = () => {
-    setIsTourOpen(false);
-    setIsManualTour(false);
+    setTourOpen(false);
   };
 
   const completeTour = () => {
-    setIsTourOpen(false);
-    setIsManualTour(false);
-    
-    // Only mark as completed if it was an automatic tour (first time)
-    if (!isManualTour) {
-      updateOnboardingMutation.mutate({
-        hasCompletedTour: true,
-        tourCompletedAt: new Date().toISOString()
-      });
-    }
+    setTourOpen(false);
+    updateOnboardingMutation.mutate({
+      hasCompletedTour: true,
+      tourCompletedAt: new Date().toISOString()
+    });
   };
 
   const markFeatureSeen = (feature: string) => {
