@@ -10,6 +10,7 @@ interface OnboardingState {
 
 export function useOnboarding() {
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const [isManualTour, setIsManualTour] = useState(false);
   const queryClient = useQueryClient();
 
   // Fetch user's onboarding state
@@ -28,37 +29,39 @@ export function useOnboarding() {
     }
   });
 
-  // Check if user should see the tour on first visit
+  // Check if user should see the tour on first visit (only for automatic, not manual)
   useEffect(() => {
-    if (onboardingState && !onboardingState.hasCompletedTour) {
+    if (onboardingState && !onboardingState.hasCompletedTour && !isManualTour) {
       // Add a small delay to let the page load first
       const timer = setTimeout(() => {
         setIsTourOpen(true);
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [onboardingState]);
+  }, [onboardingState, isManualTour]);
 
   const startTour = () => {
-    console.log('Starting tour manually from Settings');
-    
-    // Open tour immediately - no waiting for API
+    // Open tour immediately with manual flag
+    setIsManualTour(true);
     setIsTourOpen(true);
-    
-    console.log('Tour opened immediately');
   };
 
   const closeTour = () => {
     setIsTourOpen(false);
+    setIsManualTour(false);
   };
 
   const completeTour = () => {
     setIsTourOpen(false);
-    // Reset completion state so manual start works next time
-    updateOnboardingMutation.mutate({
-      hasCompletedTour: false,
-      tourCompletedAt: null
-    });
+    setIsManualTour(false);
+    
+    // Only mark as completed if it was an automatic tour (first time)
+    if (!isManualTour) {
+      updateOnboardingMutation.mutate({
+        hasCompletedTour: true,
+        tourCompletedAt: new Date().toISOString()
+      });
+    }
   };
 
   const markFeatureSeen = (feature: string) => {
