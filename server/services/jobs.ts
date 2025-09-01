@@ -195,9 +195,46 @@ export async function handleDueDispatcher() {
         await handleSendNotification({ occurrenceId: occurrence.id });
       }
     }
+    
+    // Archive expired reminders
+    await archiveExpiredReminders();
   } catch (error) {
     console.error('Due dispatcher failed:', error);
     throw error;
+  }
+}
+
+// Archive expired reminders
+async function archiveExpiredReminders() {
+  try {
+    const now = new Date();
+    
+    // Get all active reminders to check for expiration
+    const activeReminders = await storage.getActiveReminders();
+    
+    for (const reminder of activeReminders) {
+      let shouldArchive = false;
+      
+      // Check if reminder has expired
+      if (reminder.scheduleType === 'specific' && reminder.specificAt) {
+        // Archive specific reminders that are past their due date by more than 24 hours
+        const reminderDate = new Date(reminder.specificAt);
+        const hoursAfterDue = (now.getTime() - reminderDate.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursAfterDue > 24) {
+          shouldArchive = true;
+          console.log(`Archiving expired specific reminder ${reminder.id} for ${reminder.contact.fullName} (${hoursAfterDue.toFixed(1)} hours overdue)`);
+        }
+      }
+      
+      if (shouldArchive) {
+        // Update reminder status to archived
+        await storage.updateReminderStatus(reminder.id, 'archived');
+        console.log(`Archived reminder ${reminder.id}`);
+      }
+    }
+  } catch (error) {
+    console.error('Failed to archive expired reminders:', error);
   }
 }
 

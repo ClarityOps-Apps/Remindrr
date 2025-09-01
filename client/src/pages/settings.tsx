@@ -267,14 +267,74 @@ export default function Settings() {
                 <SelectTrigger className="w-full sm:w-64" data-testid="select-timezone">
                   <SelectValue placeholder="Select timezone" />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="America/Los_Angeles">America/Los_Angeles (PST)</SelectItem>
-                  <SelectItem value="America/New_York">America/New_York (EST)</SelectItem>
-                  <SelectItem value="Europe/London">Europe/London (GMT)</SelectItem>
-                  <SelectItem value="Asia/Tokyo">Asia/Tokyo (JST)</SelectItem>
-                  <SelectItem value="Australia/Sydney">Australia/Sydney (AEST)</SelectItem>
+                <SelectContent className="max-h-[300px]">
+                  {/* North America */}
+                  <div className="font-semibold px-2 py-1 text-sm text-muted-foreground border-b">North America</div>
+                  <SelectItem value="America/Los_Angeles">Los Angeles (PST/PDT)</SelectItem>
+                  <SelectItem value="America/Denver">Denver (MST/MDT)</SelectItem>
+                  <SelectItem value="America/Chicago">Chicago (CST/CDT)</SelectItem>
+                  <SelectItem value="America/New_York">New York (EST/EDT)</SelectItem>
+                  <SelectItem value="America/Halifax">Halifax (AST/ADT)</SelectItem>
+                  <SelectItem value="America/Vancouver">Vancouver (PST/PDT)</SelectItem>
+                  <SelectItem value="America/Toronto">Toronto (EST/EDT)</SelectItem>
+                  <SelectItem value="America/Phoenix">Phoenix (MST)</SelectItem>
+                  <SelectItem value="America/Anchorage">Anchorage (AKST/AKDT)</SelectItem>
+                  <SelectItem value="Pacific/Honolulu">Honolulu (HST)</SelectItem>
+                  
+                  {/* Europe */}
+                  <div className="font-semibold px-2 py-1 text-sm text-muted-foreground border-b mt-2">Europe</div>
+                  <SelectItem value="Europe/London">London (GMT/BST)</SelectItem>
+                  <SelectItem value="Europe/Paris">Paris (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Berlin">Berlin (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Rome">Rome (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Madrid">Madrid (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Amsterdam">Amsterdam (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Brussels">Brussels (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Zurich">Zurich (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Vienna">Vienna (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Stockholm">Stockholm (CET/CEST)</SelectItem>
+                  <SelectItem value="Europe/Helsinki">Helsinki (EET/EEST)</SelectItem>
+                  <SelectItem value="Europe/Moscow">Moscow (MSK)</SelectItem>
+                  
+                  {/* Asia */}
+                  <div className="font-semibold px-2 py-1 text-sm text-muted-foreground border-b mt-2">Asia</div>
+                  <SelectItem value="Asia/Tokyo">Tokyo (JST)</SelectItem>
+                  <SelectItem value="Asia/Seoul">Seoul (KST)</SelectItem>
+                  <SelectItem value="Asia/Shanghai">Shanghai (CST)</SelectItem>
+                  <SelectItem value="Asia/Hong_Kong">Hong Kong (HKT)</SelectItem>
+                  <SelectItem value="Asia/Singapore">Singapore (SGT)</SelectItem>
+                  <SelectItem value="Asia/Bangkok">Bangkok (ICT)</SelectItem>
+                  <SelectItem value="Asia/Kolkata">Mumbai/Delhi (IST)</SelectItem>
+                  <SelectItem value="Asia/Dubai">Dubai (GST)</SelectItem>
+                  <SelectItem value="Asia/Istanbul">Istanbul (TRT)</SelectItem>
+                  <SelectItem value="Asia/Jerusalem">Jerusalem (IST)</SelectItem>
+                  
+                  {/* Australia & Oceania */}
+                  <div className="font-semibold px-2 py-1 text-sm text-muted-foreground border-b mt-2">Australia & Oceania</div>
+                  <SelectItem value="Australia/Sydney">Sydney (AEST/AEDT)</SelectItem>
+                  <SelectItem value="Australia/Melbourne">Melbourne (AEST/AEDT)</SelectItem>
+                  <SelectItem value="Australia/Brisbane">Brisbane (AEST)</SelectItem>
+                  <SelectItem value="Australia/Perth">Perth (AWST)</SelectItem>
+                  <SelectItem value="Australia/Adelaide">Adelaide (ACST/ACDT)</SelectItem>
+                  <SelectItem value="Pacific/Auckland">Auckland (NZST/NZDT)</SelectItem>
+                  
+                  {/* South America */}
+                  <div className="font-semibold px-2 py-1 text-sm text-muted-foreground border-b mt-2">South America</div>
+                  <SelectItem value="America/Sao_Paulo">São Paulo (BRT)</SelectItem>
+                  <SelectItem value="America/Argentina/Buenos_Aires">Buenos Aires (ART)</SelectItem>
+                  <SelectItem value="America/Lima">Lima (PET)</SelectItem>
+                  <SelectItem value="America/Bogota">Bogotá (COT)</SelectItem>
+                  <SelectItem value="America/Santiago">Santiago (CLT/CLST)</SelectItem>
+                  
+                  {/* Africa */}
+                  <div className="font-semibold px-2 py-1 text-sm text-muted-foreground border-b mt-2">Africa</div>
+                  <SelectItem value="Africa/Cairo">Cairo (EET)</SelectItem>
+                  <SelectItem value="Africa/Johannesburg">Johannesburg (SAST)</SelectItem>
+                  <SelectItem value="Africa/Lagos">Lagos (WAT)</SelectItem>
+                  <SelectItem value="Africa/Nairobi">Nairobi (EAT)</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground mt-1">All reminder times will be scheduled in your selected timezone</p>
             </div>
           </div>
         </CardContent>
