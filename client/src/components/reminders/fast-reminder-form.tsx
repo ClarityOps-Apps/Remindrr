@@ -86,6 +86,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
   const [mode, setMode] = useState<'fast' | 'advanced'>('fast');
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [showDropdown, setShowDropdown] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [customNotes, setCustomNotes] = useState("");
   const [schedulingMode, setSchedulingMode] = useState<'days' | 'date'>('days');
@@ -137,9 +138,11 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
     }
   }, [reminder, template]);
 
-  const filteredContacts = contacts.filter(contact =>
-    contact.fullName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredContacts = searchTerm
+    ? contacts.filter(contact =>
+        contact.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : contacts; // Show all contacts when no search term
 
   const formatDefaultTime = () => {
     if (!settings) return "9:00 AM";
@@ -160,6 +163,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
   const handleContactSelect = (contact: Contact) => {
     setSelectedContact(contact);
     setSearchTerm(contact.fullName);
+    setShowDropdown(false);
   };
 
   const calculateReminderDate = () => {
@@ -256,8 +260,14 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
               <Input
                 type="text"
                 value={searchTerm}
+                onFocus={() => setShowDropdown(true)}
+                onBlur={() => {
+                  // Delay hiding dropdown to allow contact selection
+                  setTimeout(() => setShowDropdown(false), 200);
+                }}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
+                  setShowDropdown(true);
                   if (!e.target.value) {
                     setSelectedContact(null);
                   }
@@ -268,13 +278,16 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
               />
               
               {/* Contact suggestions */}
-              {searchTerm && !selectedContact && filteredContacts.length > 0 && (
+              {showDropdown && !selectedContact && filteredContacts.length > 0 && (
                 <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {filteredContacts.slice(0, 5).map(contact => (
+                  {filteredContacts.slice(0, 10).map(contact => (
                     <button
                       key={contact.id}
                       type="button"
-                      onClick={() => handleContactSelect(contact)}
+                      onClick={() => {
+                        handleContactSelect(contact);
+                        setShowDropdown(false);
+                      }}
                       className="w-full text-left p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0"
                       data-testid={`contact-option-${contact.id}`}
                     >
