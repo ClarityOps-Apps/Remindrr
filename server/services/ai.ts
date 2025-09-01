@@ -73,7 +73,6 @@ export async function generateAISuggestions(
         },
       ],
       response_format: { type: "json_object" },
-      temperature: 0.4,
     });
 
     const result = JSON.parse(response.choices[0].message.content || '{}');
