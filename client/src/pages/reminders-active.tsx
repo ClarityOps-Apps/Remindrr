@@ -8,6 +8,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { formatInTimeZone } from "date-fns-tz";
 import FastReminderForm from "@/components/reminders/fast-reminder-form";
 
 interface Contact {
@@ -51,8 +52,16 @@ export default function RemindersActive() {
     queryKey: ["/api/reminders?status=paused"],
   });
 
+  const { data: archivedReminders, isLoading: archivedLoading } = useQuery<Reminder[]>({
+    queryKey: ["/api/reminders?status=archived"],
+  });
+
   const { data: contacts } = useQuery<Contact[]>({
     queryKey: ["/api/contacts"],
+  });
+
+  const { data: settings } = useQuery<{ timezone: string }>({
+    queryKey: ["/api/settings"],
   });
 
   const updateReminderMutation = useMutation({
@@ -62,6 +71,7 @@ export default function RemindersActive() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=archived"] });
       setIsEditDialogOpen(false);
       setEditingReminder(null);
       toast({ title: "Reminder updated successfully" });
@@ -82,6 +92,7 @@ export default function RemindersActive() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=archived"] });
       toast({ title: "Reminder deleted successfully" });
     },
     onError: (error) => {
@@ -94,12 +105,13 @@ export default function RemindersActive() {
   });
 
   const toggleReminderMutation = useMutation({
-    mutationFn: async (data: { id: string; status: 'active' | 'paused' }) => {
+    mutationFn: async (data: { id: string; status: 'active' | 'paused' | 'archived' }) => {
       return apiRequest("PATCH", `/api/reminders/${data.id}`, { status: data.status });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
       queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=archived"] });
       toast({ title: "Reminder status updated" });
     },
     onError: (error) => {
@@ -129,8 +141,13 @@ export default function RemindersActive() {
     deleteReminderMutation.mutate(id);
   };
 
-  const handleToggle = (id: string, currentStatus: 'active' | 'paused') => {
-    const newStatus = currentStatus === 'active' ? 'paused' : 'active';
+  const handleToggle = (id: string, currentStatus: 'active' | 'paused' | 'archived') => {
+    let newStatus: 'active' | 'paused' | 'archived';
+    if (currentStatus === 'archived') {
+      newStatus = 'active'; // Reactivate archived reminders
+    } else {
+      newStatus = currentStatus === 'active' ? 'paused' : 'active';
+    }
     toggleReminderMutation.mutate({ id, status: newStatus });
   };
 
@@ -186,8 +203,8 @@ export default function RemindersActive() {
                       )}
                       
                       <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-                        {reminder.nextOccurrence && (
-                          <span>Next: {format(new Date(reminder.nextOccurrence), "MMM d, yyyy 'at' h:mm a")}</span>
+                        {reminder.nextOccurrence && settings && (
+                          <span>Next: {formatInTimeZone(new Date(reminder.nextOccurrence), settings.timezone || 'America/Los_Angeles', "MMM d, yyyy 'at' h:mm a")}</span>
                         )}
                         <div className="flex items-center space-x-2">
                           {reminder.notifyEmail && <Badge variant="outline">Email</Badge>}
@@ -300,6 +317,75 @@ export default function RemindersActive() {
                             <AlertDialogTitle>Delete Reminder</AlertDialogTitle>
                             <AlertDialogDescription>
                               Are you sure you want to delete this reminder for {reminder.contact.fullName}? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(reminder.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Archived Reminders */}
+      {archivedReminders && archivedReminders.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">Archived ({archivedReminders.length})</h2>
+          <div className="grid gap-4">
+            {archivedReminders.map((reminder) => (
+              <Card key={reminder.id} className="opacity-50">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h3 className="font-medium text-lg">{reminder.contact.fullName}</h3>
+                        <Badge variant="secondary">Completed</Badge>
+                      </div>
+                      
+                      {reminder.reasonOverride && (
+                        <p className="text-muted-foreground mb-2">{reminder.reasonOverride}</p>
+                      )}
+                      
+                      <div className="text-sm text-muted-foreground">
+                        {reminder.specificAt && settings && (
+                          <span>Completed: {formatInTimeZone(new Date(reminder.specificAt), settings.timezone || 'America/Los_Angeles', "MMM d, yyyy")}</span>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggle(reminder.id, reminder.status)}
+                        className="text-blue-600 hover:text-blue-700"
+                      >
+                        Reactivate
+                      </Button>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
+                            Delete
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Reminder</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to permanently delete this archived reminder for {reminder.contact.fullName}? This action cannot be undone.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>

@@ -52,6 +52,8 @@ export interface IStorage {
   createReminder(reminder: InsertReminder): Promise<Reminder>;
   updateReminder(id: string, userId: string, updates: Partial<InsertReminder>): Promise<Reminder>;
   deleteReminder(id: string, userId: string): Promise<void>;
+  getActiveReminders(): Promise<ReminderWithDetails[]>;
+  updateReminderStatus(id: string, status: 'active' | 'paused' | 'archived'): Promise<void>;
 
   // Reminder occurrence operations
   getUpcomingOccurrences(userId: string, limit?: number): Promise<(ReminderOccurrence & { contact: Contact, reminder: Reminder })[]>;
@@ -406,6 +408,37 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(reminders)
       .where(and(eq(reminders.id, id), eq(reminders.userId, userId)));
+  }
+
+  async getActiveReminders(): Promise<ReminderWithDetails[]> {
+    const results = await db
+      .select()
+      .from(reminders)
+      .leftJoin(contacts, eq(reminders.contactId, contacts.id))
+      .leftJoin(users, eq(reminders.userId, users.id))
+      .leftJoin(
+        reminderOccurrences,
+        and(
+          eq(reminders.id, reminderOccurrences.reminderId),
+          eq(reminderOccurrences.state, "pending")
+        )
+      )
+      .where(eq(reminders.status, "active"))
+      .orderBy(asc(reminderOccurrences.dueAt));
+
+    return results.map(({ reminders: reminder, contacts: contact, reminder_occurrences: occurrence, users: user }) => ({
+      ...reminder,
+      contact: contact!,
+      user: user!,
+      nextOccurrence: occurrence || undefined,
+    }));
+  }
+
+  async updateReminderStatus(id: string, status: 'active' | 'paused' | 'archived'): Promise<void> {
+    await db
+      .update(reminders)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(reminders.id, id));
   }
 
   // Reminder occurrence operations

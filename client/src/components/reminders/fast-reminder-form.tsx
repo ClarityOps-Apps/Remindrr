@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Clock, User, Mail, MessageSquare, Zap, Settings } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { toZonedTime, fromZonedTime, formatInTimeZone } from "date-fns-tz";
 
 interface Contact {
   id: string;
@@ -179,16 +180,24 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!selectedContact) return;
+    if (!selectedContact || !settings) return;
 
     const reminderDate = calculateReminderDate();
     const time = useDefaultTime ? 
-      `${(settings?.defaultReminderHour || 9).toString().padStart(2, '0')}:00` : 
+      `${(settings.defaultReminderHour || 9).toString().padStart(2, '0')}:00` : 
       customTime;
     
-    const reminderDateTime = new Date(reminderDate);
+    // Create a proper timezone-aware datetime
     const [hours, minutes] = time.split(':');
-    reminderDateTime.setHours(parseInt(hours), parseInt(minutes));
+    const userTimezone = settings.timezone || 'America/Los_Angeles';
+    
+    // Create date string in user's timezone format
+    const dateStr = reminderDate.toISOString().split('T')[0]; // YYYY-MM-DD
+    const timeStr = `${hours.padStart(2, '0')}:${minutes.padStart(2, '0')}:00`; // HH:MM:SS
+    const dateTimeInUserTz = `${dateStr} ${timeStr}`;
+    
+    // Convert from user's timezone to UTC for storage
+    const utcDateTime = fromZonedTime(dateTimeInUserTz, userTimezone);
 
     const reasonText = [
       ...selectedCategories,
@@ -198,7 +207,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
     const submitData = {
       contactId: selectedContact.id,
       scheduleType: 'specific',
-      specificAt: reminderDateTime.toISOString(),
+      specificAt: utcDateTime.toISOString(),
       reasonOverride: reasonText || undefined,
       notifyEmail,
       notifySms,
