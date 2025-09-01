@@ -382,6 +382,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                             min="1"
                             max="365"
                             className="w-16 h-8 text-sm text-center [&::-webkit-outer-spin-button]:opacity-100 [&::-webkit-inner-spin-button]:opacity-100 [&::-webkit-outer-spin-button]:appearance-auto [&::-webkit-inner-spin-button]:appearance-auto"
+                            style={{ backgroundColor: '#F9FAFB' }}
                             data-testid="input-days-from-now"
                           />
                           <span className="text-sm text-gray-500">days</span>
