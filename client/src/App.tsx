@@ -98,6 +98,8 @@ function Router() {
 
 function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const { isTourOpen, closeTour, completeTour } = useOnboarding();
+  
+  console.log('📱 AuthenticatedLayout isTourOpen:', isTourOpen);
 
   return (
     <div className="min-h-screen bg-background">
