@@ -53,23 +53,7 @@ export default function Contacts() {
   }, [isAuthenticated, isLoading, toast]);
 
   const { data: contacts, isLoading: contactsLoading } = useQuery<Contact[]>({
-    queryKey: ["/api/contacts", { search: searchTerm, tags: selectedTags.join(',') }],
-    queryFn: async ({ queryKey }) => {
-      const [url, params] = queryKey as [string, { search: string; tags: string }];
-      const searchParams = new URLSearchParams();
-      if (params.search) searchParams.append('search', params.search);
-      if (params.tags) searchParams.append('tags', params.tags);
-      
-      const response = await fetch(`${url}?${searchParams.toString()}`, {
-        credentials: "include",
-      });
-      
-      if (!response.ok) {
-        throw new Error(`${response.status}: ${await response.text()}`);
-      }
-      
-      return await response.json();
-    },
+    queryKey: ["/api/contacts", searchTerm || "", selectedTags.join(',') || ""],
     retry: false,
   });
 
