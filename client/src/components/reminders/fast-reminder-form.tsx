@@ -346,29 +346,6 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                     <input
                       type="radio"
                       name="schedulingMode"
-                      value="date"
-                      checked={schedulingMode === 'date'}
-                      onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
-                      className="text-primary"
-                    />
-                    <div className="flex-1 flex items-center space-x-3">
-                      <div className="font-medium">Specific date</div>
-                      {schedulingMode === 'date' && (
-                        <Input
-                          type="date"
-                          value={specificDate}
-                          onChange={(e) => setSpecificDate(e.target.value)}
-                          className="w-40 h-8 text-sm text-center"
-                          data-testid="input-specific-date"
-                        />
-                      )}
-                    </div>
-                  </label>
-                  
-                  <label className="flex items-center space-x-3 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="schedulingMode"
                       value="days"
                       checked={schedulingMode === 'days'}
                       onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
@@ -389,6 +366,29 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                           />
                           <span className="text-sm text-gray-500">days</span>
                         </>
+                      )}
+                    </div>
+                  </label>
+                  
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="schedulingMode"
+                      value="date"
+                      checked={schedulingMode === 'date'}
+                      onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
+                      className="text-primary"
+                    />
+                    <div className="flex-1 flex items-center space-x-3">
+                      <div className="font-medium">Specific date</div>
+                      {schedulingMode === 'date' && (
+                        <Input
+                          type="date"
+                          value={specificDate}
+                          onChange={(e) => setSpecificDate(e.target.value)}
+                          className="w-40 h-8 text-sm text-center"
+                          data-testid="input-specific-date"
+                        />
                       )}
                     </div>
                   </label>
