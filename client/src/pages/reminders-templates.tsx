@@ -37,9 +37,7 @@ export default function RemindersTemplates() {
 
   const deleteTemplateMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/templates/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", `/api/templates/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/templates"] });
