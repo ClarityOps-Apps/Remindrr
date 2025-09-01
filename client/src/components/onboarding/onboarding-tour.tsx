@@ -192,30 +192,27 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
 
   return (
     <div className="fixed inset-0 z-[9999]" ref={overlayRef}>
-      {/* Consistent dark overlay - always present */}
-      <div 
-        className="absolute inset-0" 
-        style={{ 
-          backgroundColor: '#666666',
-          opacity: 0.8
-        }} 
-      />
-      
-      {/* Highlight ring for targeted elements */}
-      {currentStepData.target !== 'body' && (
+      {/* Single overlay with cutout effect */}
+      {currentStepData.target !== 'body' ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.3 }}
-          className="absolute border-4 border-blue-500 rounded-lg shadow-lg pointer-events-none"
+          className="absolute border-4 border-blue-500 rounded-lg shadow-lg bg-transparent pointer-events-none"
           style={{
             top: highlightPosition.top,
             left: highlightPosition.left,
             width: highlightPosition.width,
             height: highlightPosition.height,
-            backgroundColor: 'white',
-            zIndex: 1
+            boxShadow: '0 0 0 9999px rgba(102, 102, 102, 0.8)',
           }}
+        />
+      ) : (
+        <div 
+          className="absolute inset-0" 
+          style={{ 
+            backgroundColor: 'rgba(102, 102, 102, 0.8)'
+          }} 
         />
       )}
 
