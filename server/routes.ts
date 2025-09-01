@@ -296,60 +296,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate occurrences
       await generateOccurrences(reminder);
       
-      
-      // Auto-save as template (async, don't wait)
-      const createTemplate = async () => {
-        try {
-          // Extract categories and custom notes from reasonOverride
-          const categories: string[] = [];
-          let customNotes = '';
-          
-          if (reminder.reasonOverride) {
-            const parts = reminder.reasonOverride.split(' • ');
-            const knownCategories = [
-              "Prospect follow up", "Gentle nudge", "News update", "Birthday", "Anniversary",
-              "Offer help", "Ask for help", "Congratulations", "Travel", "Hiring",
-              "Promotion", "Certifications", "Speaking gigs", "Family milestones",
-              "Move or relocate", "Travel plans", "Religious/holiday", "Business event",
-              "Social update", "Other"
-            ];
+      // Create template if user opted in
+      if (req.body.saveAsTemplate) {
+        const createTemplate = async () => {
+          try {
+            // Extract categories and custom notes from reasonOverride
+            const categories: string[] = [];
+            let customNotes = '';
             
-            parts.forEach(part => {
-              if (knownCategories.includes(part)) {
-                categories.push(part);
-              } else {
-                customNotes += (customNotes ? ' • ' : '') + part;
-              }
+            if (reminder.reasonOverride) {
+              const parts = reminder.reasonOverride.split(' • ');
+              const knownCategories = [
+                "Prospect follow up", "Gentle nudge", "News update", "Birthday", "Anniversary",
+                "Offer help", "Ask for help", "Congratulations", "Travel", "Hiring",
+                "Promotion", "Certifications", "Speaking gigs", "Family milestones",
+                "Move or relocate", "Travel plans", "Religious/holiday", "Business event",
+                "Social update", "Other"
+              ];
+              
+              parts.forEach(part => {
+                if (knownCategories.includes(part)) {
+                  categories.push(part);
+                } else {
+                  customNotes += (customNotes ? ' • ' : '') + part;
+                }
+              });
+            }
+            
+            // Generate AI template name
+            const templateName = await generateTemplateName({
+              categories,
+              customNotes,
+              templateType: req.body.templateType || 'fast',
+              notifyEmail: reminder.notifyEmail,
+              notifySms: reminder.notifySms
             });
+            
+            // Create template
+            await storage.createTemplate({
+              userId,
+              name: templateName,
+              templateType: req.body.templateType || 'fast',
+              categories,
+              customNotes,
+              notifyEmail: reminder.notifyEmail,
+              notifySms: reminder.notifySms
+            });
+          } catch (error) {
+            console.error('Error creating template:', error);
+            // Don't fail the reminder creation if template creation fails
           }
-          
-          // Generate AI template name
-          const templateName = await generateTemplateName({
-            categories,
-            customNotes,
-            templateType: 'fast', // Assume fast mode for now
-            notifyEmail: reminder.notifyEmail,
-            notifySms: reminder.notifySms
-          });
-          
-          // Create template
-          await storage.createTemplate({
-            userId,
-            name: templateName,
-            templateType: 'fast',
-            categories,
-            customNotes,
-            notifyEmail: reminder.notifyEmail,
-            notifySms: reminder.notifySms
-          });
-        } catch (error) {
-          console.error('Error auto-creating template:', error);
-          // Don't fail the reminder creation if template creation fails
-        }
-      };
-      
-      // Create template asynchronously (don't wait)
-      createTemplate();
+        };
+        
+        // Create template asynchronously (don't wait)
+        createTemplate();
+      }
       
       // Log interaction
       await storage.createInteraction({
