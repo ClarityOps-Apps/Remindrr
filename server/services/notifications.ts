@@ -94,7 +94,7 @@ View more details: ${shortLink || 'ReachBack Dashboard'}
       textContent: textBody,
       htmlContent: htmlBody,
       sender: { 
-        email: process.env.FROM_EMAIL || 'noreply@clarityops.co',
+        email: process.env.FROM_EMAIL || 'garrett@clarityops.co',
         name: 'Remindrr'
       }
     };
