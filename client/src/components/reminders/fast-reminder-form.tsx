@@ -352,9 +352,20 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                       onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
                       className="text-primary"
                     />
-                    <div>
+                    <div className="flex-1">
                       <div className="font-medium">Specific date</div>
-                      <div className="text-sm text-gray-500">Pick exact date</div>
+                      <div className="text-sm text-gray-500 flex items-center space-x-2">
+                        <span>Pick exact date</span>
+                        {schedulingMode === 'date' && (
+                          <Input
+                            type="date"
+                            value={specificDate}
+                            onChange={(e) => setSpecificDate(e.target.value)}
+                            className="w-32 h-6 text-xs ml-2"
+                            data-testid="input-specific-date"
+                          />
+                        )}
+                      </div>
                     </div>
                   </label>
                   
@@ -387,18 +398,6 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                       </div>
                     </div>
                   </label>
-                  
-                  {schedulingMode === 'date' && (
-                    <div className="ml-6">
-                      <Input
-                        type="date"
-                        value={specificDate}
-                        onChange={(e) => setSpecificDate(e.target.value)}
-                        className="w-full"
-                        data-testid="input-specific-date"
-                      />
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
