@@ -354,13 +354,13 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                     />
                     <div className="flex-1">
                       <div className="font-medium">Specific date</div>
-                      <div className="text-sm text-gray-500 flex items-center space-x-2">
+                      <div className="text-sm text-gray-500">
                         {schedulingMode === 'date' && (
                           <Input
                             type="date"
                             value={specificDate}
                             onChange={(e) => setSpecificDate(e.target.value)}
-                            className="w-32 h-6 text-xs ml-2"
+                            className="w-40 h-8 text-sm text-center"
                             data-testid="input-specific-date"
                           />
                         )}
