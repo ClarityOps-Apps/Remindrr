@@ -39,20 +39,27 @@ const tourSteps: TourStep[] = [
     position: 'right'
   },
   {
-    id: 'create-reminder',
-    title: 'Create Smart Reminders',
-    description: 'Set up intelligent reminders to stay in touch. Choose specific dates or regular intervals.',
-    target: '[data-testid="nav-create"]',
+    id: 'reminders',
+    title: 'Manage Reminders',
+    description: 'Access your reminder management section. This includes creating new reminders, viewing active ones, and using templates.',
+    target: '[data-testid="nav-reminders"]',
     icon: <Clock className="w-5 h-5" />,
     position: 'right'
   },
   {
     id: 'templates',
     title: 'Use Templates',
-    description: 'Save time with reusable templates for common reminder types like follow-ups and check-ins.',
-    target: '[data-testid="nav-templates"]',
+    description: 'Save time with reusable templates for common reminder types like follow-ups and check-ins. Expand the Reminders section to find Templates.',
+    target: '[data-testid="nav-reminders"]',
     icon: <Lightbulb className="w-5 h-5" />,
-    position: 'right'
+    position: 'right',
+    action: () => {
+      // Auto-expand reminders section for template step
+      const remindersButton = document.querySelector('[data-testid="nav-reminders"]') as HTMLButtonElement;
+      if (remindersButton) {
+        remindersButton.click();
+      }
+    }
   },
   {
     id: 'settings',
@@ -116,7 +123,8 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
 
         setTooltipPosition({ top: tooltipTop, left: tooltipLeft });
       } else {
-        // Welcome step - center the tooltip
+        // Target element not found or welcome step - center the tooltip
+        console.log(`Target element not found for step ${currentStepData.id}: ${currentStepData.target}`);
         setHighlightPosition({ top: 0, left: 0, width: 0, height: 0 });
         setTooltipPosition({ 
           top: window.innerHeight / 2 - 150, 
@@ -135,6 +143,14 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
       onComplete();
     } else {
       setCurrentStep(prev => prev + 1);
+      
+      // Execute action for the next step if it has one
+      const nextStep = tourSteps[currentStep + 1];
+      if (nextStep?.action) {
+        setTimeout(() => {
+          nextStep.action!();
+        }, 500);
+      }
     }
   };
 
@@ -145,7 +161,7 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
   };
 
   const handleSkip = () => {
-    onClose();
+    onComplete(); // Mark as completed so it never shows again
   };
 
   if (!isOpen) return null;
@@ -202,7 +218,7 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={handleSkip}
+                  onClick={onComplete}
                   className="text-gray-500 hover:text-gray-700"
                   data-testid="button-tour-close"
                 >
