@@ -12,6 +12,9 @@ import Terms from "@/pages/terms";
 import Dashboard from "@/pages/dashboard";
 import Contacts from "@/pages/contacts";
 import Reminders from "@/pages/reminders";
+import RemindersActive from "@/pages/reminders-active";
+import RemindersCreate from "@/pages/reminders-create";
+import RemindersTemplates from "@/pages/reminders-templates";
 import Activity from "@/pages/activity";
 import Settings from "@/pages/settings";
 import Admin from "@/pages/admin";
@@ -73,7 +76,16 @@ function Router() {
       </Route>
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/contacts" component={Contacts} />
-      <Route path="/reminders" component={Reminders} />
+      <Route path="/reminders/active" component={RemindersActive} />
+      <Route path="/reminders/create" component={RemindersCreate} />
+      <Route path="/reminders/templates" component={RemindersTemplates} />
+      <Route path="/reminders">
+        {() => {
+          // Redirect /reminders to /reminders/active
+          window.location.href = '/reminders/active';
+          return null;
+        }}
+      </Route>
       <Route path="/activity" component={Activity} />
       <Route path="/settings" component={Settings} />
       <Route path="/admin" component={Admin} />

@@ -2,9 +2,10 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { initializeFirebaseAdmin, verifyFirebaseToken, isAdmin } from "./firebaseAuth";
-import { insertContactSchema, insertReminderSchema, insertInteractionSchema } from "@shared/schema";
+import { insertContactSchema, insertReminderSchema, insertInteractionSchema, insertTemplateSchema } from "@shared/schema";
 import { generateAISuggestions } from "./services/ai";
 import { scheduleOccurrenceGeneration, generateOccurrences } from "./services/jobs";
+import { generateTemplateName } from "./services/ai-template-naming";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -296,6 +297,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await generateOccurrences(reminder);
       
       
+      // Auto-save as template (async, don't wait)
+      const createTemplate = async () => {
+        try {
+          // Extract categories and custom notes from reasonOverride
+          const categories: string[] = [];
+          let customNotes = '';
+          
+          if (reminder.reasonOverride) {
+            const parts = reminder.reasonOverride.split(' • ');
+            const knownCategories = [
+              "Prospect follow up", "Gentle nudge", "News update", "Birthday", "Anniversary",
+              "Offer help", "Ask for help", "Congratulations", "Travel", "Hiring",
+              "Promotion", "Certifications", "Speaking gigs", "Family milestones",
+              "Move or relocate", "Travel plans", "Religious/holiday", "Business event",
+              "Social update", "Other"
+            ];
+            
+            parts.forEach(part => {
+              if (knownCategories.includes(part)) {
+                categories.push(part);
+              } else {
+                customNotes += (customNotes ? ' • ' : '') + part;
+              }
+            });
+          }
+          
+          // Generate AI template name
+          const templateName = await generateTemplateName({
+            categories,
+            customNotes,
+            templateType: 'fast', // Assume fast mode for now
+            notifyEmail: reminder.notifyEmail,
+            notifySms: reminder.notifySms
+          });
+          
+          // Create template
+          await storage.createTemplate({
+            userId,
+            name: templateName,
+            templateType: 'fast',
+            categories,
+            customNotes,
+            notifyEmail: reminder.notifyEmail,
+            notifySms: reminder.notifySms
+          });
+        } catch (error) {
+          console.error('Error auto-creating template:', error);
+          // Don't fail the reminder creation if template creation fails
+        }
+      };
+      
+      // Create template asynchronously (don't wait)
+      createTemplate();
+      
       // Log interaction
       await storage.createInteraction({
         userId,
@@ -379,6 +434,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating AI suggestions:", error);
       res.status(500).json({ message: "Failed to generate AI suggestions" });
+    }
+  });
+
+  // Template routes
+  app.get("/api/templates", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const templates = await storage.getTemplates(userId);
+      res.json(templates);
+    } catch (error) {
+      console.error("Error fetching templates:", error);
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  app.get("/api/templates/:id", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const template = await storage.getTemplate(req.params.id, userId);
+      
+      if (!template) {
+        return res.status(404).json({ message: "Template not found" });
+      }
+      
+      res.json(template);
+    } catch (error) {
+      console.error("Error fetching template:", error);
+      res.status(500).json({ message: "Failed to fetch template" });
+    }
+  });
+
+  app.post("/api/templates", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const validatedData = insertTemplateSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const template = await storage.createTemplate(validatedData);
+      res.status(201).json(template);
+    } catch (error) {
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Validation error", errors: error.errors });
+      }
+      console.error("Error creating template:", error);
+      res.status(500).json({ message: "Failed to create template" });
+    }
+  });
+
+  app.patch("/api/templates/:id", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const updates = req.body;
+      
+      const template = await storage.updateTemplate(req.params.id, userId, updates);
+      res.json(template);
+    } catch (error) {
+      console.error("Error updating template:", error);
+      res.status(500).json({ message: "Failed to update template" });
+    }
+  });
+
+  app.delete("/api/templates/:id", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      await storage.deleteTemplate(req.params.id, userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting template:", error);
+      res.status(500).json({ message: "Failed to delete template" });
     }
   });
 

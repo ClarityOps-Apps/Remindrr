@@ -1,0 +1,326 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
+import FastReminderForm from "@/components/reminders/fast-reminder-form";
+
+interface Contact {
+  id: string;
+  fullName: string;
+  email?: string;
+  phone?: string;
+}
+
+interface Reminder {
+  id: string;
+  contact: Contact;
+  reasonOverride?: string;
+  specificAt?: string;
+  cadenceOverride?: string;
+  notifyEmail: boolean;
+  notifySms: boolean;
+  isActive: boolean;
+  nextOccurrence?: string;
+}
+
+interface ReminderFormData {
+  contactId: string;
+  reasonOverride?: string;
+  specificAt?: string;
+  cadenceOverride?: string;
+  notifyEmail: boolean;
+  notifySms: boolean;
+}
+
+export default function RemindersActive() {
+  const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const { data: reminders, isLoading } = useQuery<Reminder[]>({
+    queryKey: ["/api/reminders"],
+  });
+
+  const { data: contacts } = useQuery<Contact[]>({
+    queryKey: ["/api/contacts"],
+  });
+
+  const updateReminderMutation = useMutation({
+    mutationFn: async (data: { id: string; reminder: ReminderFormData }) => {
+      return apiRequest(`/api/reminders/${data.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(data.reminder),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      setIsEditDialogOpen(false);
+      setEditingReminder(null);
+      toast({ title: "Reminder updated successfully" });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to update reminder", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const deleteReminderMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest(`/api/reminders/${id}`, {
+        method: "DELETE",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      toast({ title: "Reminder deleted successfully" });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to delete reminder", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const toggleReminderMutation = useMutation({
+    mutationFn: async (data: { id: string; isActive: boolean }) => {
+      return apiRequest(`/api/reminders/${data.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: data.isActive }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      toast({ title: "Reminder status updated" });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to update reminder status", 
+        description: error.message,
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const handleEdit = (reminder: Reminder) => {
+    setEditingReminder(reminder);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSubmitEdit = (formData: ReminderFormData) => {
+    if (editingReminder) {
+      updateReminderMutation.mutate({
+        id: editingReminder.id,
+        reminder: formData,
+      });
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    deleteReminderMutation.mutate(id);
+  };
+
+  const handleToggle = (id: string, currentStatus: boolean) => {
+    toggleReminderMutation.mutate({ id, isActive: !currentStatus });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-lg text-muted-foreground">Loading your reminders...</div>
+      </div>
+    );
+  }
+
+  const activeReminders = reminders?.filter(r => r.isActive) || [];
+  const inactiveReminders = reminders?.filter(r => !r.isActive) || [];
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      <div className="text-center space-y-2">
+        <h1 className="text-3xl font-bold">Active Reminders</h1>
+        <p className="text-muted-foreground">Manage your active reminders and stay connected</p>
+      </div>
+
+      {/* Active Reminders */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold">Active ({activeReminders.length})</h2>
+        </div>
+        
+        {activeReminders.length === 0 ? (
+          <Card>
+            <CardContent className="p-8 text-center">
+              <p className="text-muted-foreground mb-4">No active reminders yet.</p>
+              <Button onClick={() => window.location.href = '/reminders/create'}>
+                Create Your First Reminder
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4">
+            {activeReminders.map((reminder) => (
+              <Card key={reminder.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h3 className="font-medium text-lg">{reminder.contact.fullName}</h3>
+                        <Badge variant="default" className="bg-green-100 text-green-800">
+                          Active
+                        </Badge>
+                      </div>
+                      
+                      {reminder.reasonOverride && (
+                        <p className="text-muted-foreground mb-2">{reminder.reasonOverride}</p>
+                      )}
+                      
+                      <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                        {reminder.nextOccurrence && (
+                          <span>Next: {format(new Date(reminder.nextOccurrence), "MMM d, yyyy 'at' h:mm a")}</span>
+                        )}
+                        <div className="flex items-center space-x-2">
+                          {reminder.notifyEmail && <Badge variant="outline">Email</Badge>}
+                          {reminder.notifySms && <Badge variant="outline">SMS</Badge>}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Dialog open={isEditDialogOpen && editingReminder?.id === reminder.id} onOpenChange={setIsEditDialogOpen}>
+                        <DialogTrigger asChild>
+                          <Button variant="outline" size="sm" onClick={() => handleEdit(reminder)}>
+                            Edit
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                          <DialogHeader>
+                            <DialogTitle>Edit Reminder</DialogTitle>
+                          </DialogHeader>
+                          {editingReminder && contacts && (
+                            <FastReminderForm
+                              reminder={editingReminder}
+                              contacts={contacts}
+                              onSubmit={handleSubmitEdit}
+                              onCancel={() => setIsEditDialogOpen(false)}
+                              isLoading={updateReminderMutation.isPending}
+                            />
+                          )}
+                        </DialogContent>
+                      </Dialog>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggle(reminder.id, reminder.isActive)}
+                      >
+                        Pause
+                      </Button>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
+                            Delete
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Reminder</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete this reminder for {reminder.contact.fullName}? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(reminder.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Paused Reminders */}
+      {inactiveReminders.length > 0 && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">Paused ({inactiveReminders.length})</h2>
+          <div className="grid gap-4">
+            {inactiveReminders.map((reminder) => (
+              <Card key={reminder.id} className="opacity-75">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h3 className="font-medium text-lg">{reminder.contact.fullName}</h3>
+                        <Badge variant="secondary">Paused</Badge>
+                      </div>
+                      
+                      {reminder.reasonOverride && (
+                        <p className="text-muted-foreground mb-2">{reminder.reasonOverride}</p>
+                      )}
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggle(reminder.id, reminder.isActive)}
+                      >
+                        Resume
+                      </Button>
+                      
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
+                            Delete
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Reminder</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete this reminder for {reminder.contact.fullName}? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(reminder.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
