@@ -60,10 +60,7 @@ export default function RemindersCreate() {
 
   const createReminderMutation = useMutation({
     mutationFn: async (data: ReminderFormData) => {
-      const response = await apiRequest("/api/reminders", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/reminders", data);
       return response;
     },
     onSuccess: () => {
