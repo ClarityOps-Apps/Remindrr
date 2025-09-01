@@ -265,17 +265,6 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
                   />
                 </div>
                 <div>
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Checkbox
-                      id="useDefaultTimeSpecific"
-                      checked={useDefaultTime}
-                      onCheckedChange={handleUseDefaultTimeChange}
-                      data-testid="checkbox-use-default-time-specific"
-                    />
-                    <Label htmlFor="useDefaultTimeSpecific" className="text-sm">
-                      Use Default Reminder Time ({formatDefaultTime()})
-                    </Label>
-                  </div>
                   <Label htmlFor="specificTime">Time</Label>
                   <Input
                     id="specificTime"
@@ -286,6 +275,17 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
                     className={useDefaultTime ? "bg-muted" : ""}
                     data-testid="input-specific-time"
                   />
+                  <div className="flex items-center space-x-2 mt-2">
+                    <Checkbox
+                      id="useDefaultTimeSpecific"
+                      checked={useDefaultTime}
+                      onCheckedChange={handleUseDefaultTimeChange}
+                      data-testid="checkbox-use-default-time-specific"
+                    />
+                    <Label htmlFor="useDefaultTimeSpecific" className="text-sm">
+                      Use Default Reminder Time ({formatDefaultTime()})
+                    </Label>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -333,17 +333,6 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
                   </div>
                 </div>
                 <div>
-                  <div className="flex items-center space-x-2 mb-2">
-                    <Checkbox
-                      id="useDefaultTimeCadence"
-                      checked={useDefaultTime}
-                      onCheckedChange={handleUseDefaultTimeChange}
-                      data-testid="checkbox-use-default-time-cadence"
-                    />
-                    <Label htmlFor="useDefaultTimeCadence" className="text-sm">
-                      Use Default Reminder Time ({formatDefaultTime()})
-                    </Label>
-                  </div>
                   <Label htmlFor="startTime">Start Time</Label>
                   <Input
                     id="startTime"
@@ -354,6 +343,17 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
                     className={`w-full sm:w-48 ${useDefaultTime ? 'bg-muted' : ''}`}
                     data-testid="input-start-time"
                   />
+                  <div className="flex items-center space-x-2 mt-2">
+                    <Checkbox
+                      id="useDefaultTimeCadence"
+                      checked={useDefaultTime}
+                      onCheckedChange={handleUseDefaultTimeChange}
+                      data-testid="checkbox-use-default-time-cadence"
+                    />
+                    <Label htmlFor="useDefaultTimeCadence" className="text-sm">
+                      Use Default Reminder Time ({formatDefaultTime()})
+                    </Label>
+                  </div>
                 </div>
               </div>
             )}
