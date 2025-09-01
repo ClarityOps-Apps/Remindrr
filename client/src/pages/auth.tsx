@@ -456,7 +456,7 @@ export default function Auth() {
                   data-testid="checkbox-sms-consent"
                 />
                 <Label htmlFor="smsConsent" className="text-sm text-gray-600 leading-relaxed">
-                  I consent to receive SMS from ClarityOps, LLC. Msg & data rates may apply. Reply STOP to unsubscribe.
+                  I consent to receive SMS and Email messages from ClarityOps, LLC. Standard Msg & data rates may apply. Message frequency may vary. Your mobile and email information will not be sold or shared with third parties for promotional or marketing purposes. Reply STOP to unsubscribe.
                 </Label>
               </div>
             )}
