@@ -57,12 +57,19 @@ export default function ReminderCard({ reminder, onEdit, onDelete, isDeleting }:
     
     const date = new Date(reminder.nextOccurrence.dueAt);
     const now = new Date();
-    const diffTime = date.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
-    if (diffDays === 0) return "Due today";
-    if (diffDays === 1) return "Due tomorrow";
-    if (diffDays < 7) return `Due in ${diffDays} days`;
+    // Check if it's the same calendar day
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const reminderDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const daysDiff = Math.floor((reminderDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysDiff === 0) {
+      // Same day - show time
+      const timeStr = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return `Due today at ${timeStr}`;
+    }
+    if (daysDiff === 1) return "Due tomorrow";
+    if (daysDiff < 7) return `Due in ${daysDiff} days`;
     
     return `Due ${date.toLocaleDateString()}`;
   };
