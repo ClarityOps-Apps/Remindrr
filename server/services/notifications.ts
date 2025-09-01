@@ -18,7 +18,8 @@ export async function sendEmailReminder(
     return { success: false, error: "User email not found" };
   }
 
-  const subject = `Time to reach out to ${contact.fullName}`;
+  const firstName = contact.fullName.split(' ')[0];
+  const subject = `Remindrr™: It's time to reach out to ${firstName}`;
   
   const htmlBody = `
     <div style="font-family: system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -61,16 +62,15 @@ export async function sendEmailReminder(
       
       <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
         <p style="color: #94a3b8; font-size: 14px;">
-          You're receiving this because you set up a reminder in ReachBack.<br>
-          <a href="#" style="color: #94a3b8;">Manage preferences</a> | 
-          <a href="#" style="color: #94a3b8;">Unsubscribe</a>
+          You're receiving this Remindrr™ for this contact because you scheduled it in your account. Need to make changes or updates, simply login <a href="https://remindrr.clarityops.co/login" style="color: #94a3b8;">here</a>.<br>
+          <a href="https://remindrr.clarityops.co/login" style="color: #94a3b8;">Manage Account Preferences</a>
         </p>
       </div>
     </div>
   `;
 
   const textBody = `
-Time to reach out to ${contact.fullName}!
+Remindrr™: It's time to reach out to ${firstName}!
 
 ${suggestions.whyNow}
 
