@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useQuery } from "@tanstack/react-query";
 
 interface Contact {
   id: string;
@@ -26,6 +27,15 @@ interface Reminder {
   notifyEmail: boolean;
   notifySms: boolean;
   contact: Contact;
+}
+
+interface UserSettings {
+  timezone: string;
+  defaultNotifyEmail: boolean;
+  defaultNotifySms: boolean;
+  defaultReminderHour: number;
+  aiTone: string;
+  aiLength: string;
 }
 
 interface ReminderFormProps {
@@ -50,16 +60,28 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
     notifySms: false,
   });
 
+  const [useDefaultTime, setUseDefaultTime] = useState(true);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
 
+  // Fetch user settings to get default reminder time
+  const { data: settings } = useQuery<UserSettings>({
+    queryKey: ["/api/settings"],
+    retry: false,
+  });
+
   useEffect(() => {
     if (reminder) {
+      const reminderTime = reminder.specificAt ? reminder.specificAt.split('T')[1].slice(0, 5) : "09:00";
+      const defaultHour = settings?.defaultReminderHour || 9;
+      const defaultTimeString = `${defaultHour.toString().padStart(2, '0')}:00`;
+      
       setFormData({
         contactId: reminder.contact.id,
         scheduleType: reminder.scheduleType,
         specificDate: reminder.specificAt ? reminder.specificAt.split('T')[0] : "",
-        specificTime: reminder.specificAt ? reminder.specificAt.split('T')[1].slice(0, 5) : "09:00",
+        specificTime: reminderTime,
         cadenceEveryValue: reminder.cadenceEveryValue || 30,
         cadenceEveryUnit: reminder.cadenceEveryUnit || "days",
         cadenceTotalRepeats: reminder.cadenceTotalRepeats || 6,
@@ -69,8 +91,11 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
       });
       setSelectedContact(reminder.contact);
       setSearchTerm(reminder.contact.fullName);
+      
+      // Determine if this reminder is using default time
+      setUseDefaultTime(reminderTime === defaultTimeString);
     }
-  }, [reminder]);
+  }, [reminder, settings]);
 
   const filteredContacts = contacts.filter(contact =>
     contact.fullName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -114,6 +139,22 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
 
   const handleChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleUseDefaultTimeChange = (checked: boolean) => {
+    setUseDefaultTime(checked);
+    if (checked && settings) {
+      const defaultTimeString = `${settings.defaultReminderHour.toString().padStart(2, '0')}:00`;
+      setFormData(prev => ({ ...prev, specificTime: defaultTimeString }));
+    }
+  };
+
+  const formatDefaultTime = () => {
+    if (!settings) return "9:00 AM";
+    const hour = settings.defaultReminderHour;
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+    return `${displayHour}:00 ${period}`;
   };
 
   return (
@@ -224,12 +265,25 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
                   />
                 </div>
                 <div>
+                  <div className="flex items-center space-x-2 mb-2">
+                    <Checkbox
+                      id="useDefaultTimeSpecific"
+                      checked={useDefaultTime}
+                      onCheckedChange={handleUseDefaultTimeChange}
+                      data-testid="checkbox-use-default-time-specific"
+                    />
+                    <Label htmlFor="useDefaultTimeSpecific" className="text-sm">
+                      Use Default Reminder Time ({formatDefaultTime()})
+                    </Label>
+                  </div>
                   <Label htmlFor="specificTime">Time</Label>
                   <Input
                     id="specificTime"
                     type="time"
                     value={formData.specificTime}
                     onChange={(e) => handleChange('specificTime', e.target.value)}
+                    disabled={useDefaultTime}
+                    className={useDefaultTime ? "bg-muted" : ""}
                     data-testid="input-specific-time"
                   />
                 </div>
@@ -279,13 +333,25 @@ export default function ReminderForm({ reminder, contacts, onSubmit, onCancel, i
                   </div>
                 </div>
                 <div>
+                  <div className="flex items-center space-x-2 mb-2">
+                    <Checkbox
+                      id="useDefaultTimeCadence"
+                      checked={useDefaultTime}
+                      onCheckedChange={handleUseDefaultTimeChange}
+                      data-testid="checkbox-use-default-time-cadence"
+                    />
+                    <Label htmlFor="useDefaultTimeCadence" className="text-sm">
+                      Use Default Reminder Time ({formatDefaultTime()})
+                    </Label>
+                  </div>
                   <Label htmlFor="startTime">Start Time</Label>
                   <Input
                     id="startTime"
                     type="time"
                     value={formData.specificTime}
                     onChange={(e) => handleChange('specificTime', e.target.value)}
-                    className="w-full sm:w-48"
+                    disabled={useDefaultTime}
+                    className={`w-full sm:w-48 ${useDefaultTime ? 'bg-muted' : ''}`}
                     data-testid="input-start-time"
                   />
                 </div>
