@@ -84,7 +84,11 @@ View more details: ${shortLink || 'ReachBack Dashboard'}
   `;
 
   try {
-    const response = await transactionalEmailsApi.sendTransacEmail({
+    console.log('🔵 Attempting to send email to:', user.email);
+    console.log('🔵 Using API key:', brevoApiKey ? `${brevoApiKey.substring(0, 8)}...` : 'MISSING');
+    console.log('🔵 Subject:', subject);
+    
+    const emailPayload = {
       to: [{ email: user.email, name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'User' }],
       subject,
       textContent: textBody,
@@ -93,14 +97,24 @@ View more details: ${shortLink || 'ReachBack Dashboard'}
         email: process.env.FROM_EMAIL || 'noreply@clarityops.co',
         name: 'Remindrr'
       }
-    });
+    };
+    
+    console.log('🔵 Email payload:', JSON.stringify(emailPayload, null, 2));
+    
+    const response = await transactionalEmailsApi.sendTransacEmail(emailPayload);
+    
+    console.log('🟢 Brevo API response status:', response.response?.statusCode);
+    console.log('🟢 Brevo API response body:', JSON.stringify(response.body, null, 2));
+    console.log('🟢 Full response object:', JSON.stringify(response, null, 2));
 
     return {
       success: true,
       messageId: response.body?.messageId,
     };
   } catch (error: any) {
-    console.error('Email sending failed:', error);
+    console.error('🔴 Email sending failed - Full error:', error);
+    console.error('🔴 Error message:', error.message);
+    console.error('🔴 Error stack:', error.stack);
     return {
       success: false,
       error: error.message || 'Failed to send email',
