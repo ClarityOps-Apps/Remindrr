@@ -318,20 +318,19 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                       onChange={() => setUseDefaultTime(false)}
                       className="text-primary"
                     />
-                    <span className="font-medium">Custom time</span>
-                  </label>
-                  
-                  {!useDefaultTime && (
-                    <div className="ml-6">
-                      <Input
-                        type="time"
-                        value={customTime}
-                        onChange={(e) => setCustomTime(e.target.value)}
-                        className="w-32"
-                        data-testid="input-custom-time"
-                      />
+                    <div className="flex items-center space-x-3">
+                      <span className="font-medium">Custom time</span>
+                      {!useDefaultTime && (
+                        <Input
+                          type="time"
+                          value={customTime}
+                          onChange={(e) => setCustomTime(e.target.value)}
+                          className="w-32 h-8 text-sm text-center"
+                          data-testid="input-custom-time"
+                        />
+                      )}
                     </div>
-                  )}
+                  </label>
                 </div>
               </div>
 
