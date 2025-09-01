@@ -43,8 +43,15 @@ export function useOnboarding() {
     console.log('Starting tour manually from Settings');
     console.log('Current onboarding state:', onboardingState);
     console.log('Current isTourOpen:', isTourOpen);
+    
+    // Reset completion state and start tour
+    updateOnboardingMutation.mutate({
+      hasCompletedTour: false,
+      tourCompletedAt: null
+    });
+    
     setIsTourOpen(true);
-    console.log('Set isTourOpen to true');
+    console.log('Set isTourOpen to true and reset completion state');
   };
 
   const closeTour = () => {
