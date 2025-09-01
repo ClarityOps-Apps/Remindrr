@@ -318,7 +318,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                   <h3 className="text-lg font-semibold">Remindrr™ Time</h3>
                 </div>
                 
-                <div className="space-y-3">
+                <div className="space-y-3 ml-6">
                   <label className="flex items-center space-x-3 cursor-pointer">
                     <input
                       type="radio"
@@ -361,7 +361,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                   <h3 className="text-lg font-semibold">Remindrr™ Date</h3>
                 </div>
                 
-                <div className="space-y-3">
+                <div className="space-y-3 ml-6">
                   <label className="flex items-center space-x-3 cursor-pointer">
                     <input
                       type="radio"
@@ -469,7 +469,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
               <h3 className="text-lg font-semibold">How to notify you</h3>
             </div>
             
-            <div className="flex space-x-6">
+            <div className="flex space-x-6 ml-6">
               <label className="flex items-center space-x-3 cursor-pointer">
                 <Checkbox
                   id="notifyEmail"
