@@ -15,7 +15,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/auth/user', verifyFirebaseToken, async (req: any, res) => {
     try {
       const userId = req.user.uid;
-      const user = await storage.getUser(userId);
+      let user = await storage.getUser(userId);
+      
+      // If user doesn't exist, create them automatically
+      if (!user) {
+        user = await storage.upsertUser({
+          id: userId,
+          email: req.user.email,
+          firstName: req.user.name?.split(' ')[0] || '',
+          lastName: req.user.name?.split(' ').slice(1).join(' ') || '',
+          profileImageUrl: req.user.picture || undefined,
+        });
+      }
+      
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
