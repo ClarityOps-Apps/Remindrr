@@ -204,7 +204,15 @@ export default function RemindersActive() {
                       
                       <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                         {reminder.nextOccurrence && settings && (
-                          <span>Next: {formatInTimeZone(new Date(reminder.nextOccurrence), settings.timezone || 'America/Los_Angeles', "MMM d, yyyy 'at' h:mm a")}</span>
+                          <span>Next: {(() => {
+                            try {
+                              const date = new Date(reminder.nextOccurrence);
+                              if (isNaN(date.getTime())) return 'Invalid date';
+                              return formatInTimeZone(date, settings.timezone || 'America/Los_Angeles', "MMM d, yyyy 'at' h:mm a");
+                            } catch (error) {
+                              return 'Invalid date';
+                            }
+                          })()}</span>
                         )}
                         <div className="flex items-center space-x-2">
                           {reminder.notifyEmail && <Badge variant="outline">Email</Badge>}
@@ -360,7 +368,15 @@ export default function RemindersActive() {
                       
                       <div className="text-sm text-muted-foreground">
                         {reminder.specificAt && settings && (
-                          <span>Completed: {formatInTimeZone(new Date(reminder.specificAt), settings.timezone || 'America/Los_Angeles', "MMM d, yyyy")}</span>
+                          <span>Completed: {(() => {
+                            try {
+                              const date = new Date(reminder.specificAt);
+                              if (isNaN(date.getTime())) return 'Invalid date';
+                              return formatInTimeZone(date, settings.timezone || 'America/Los_Angeles', "MMM d, yyyy");
+                            } catch (error) {
+                              return 'Invalid date';
+                            }
+                          })()}</span>
                         )}
                       </div>
                     </div>
