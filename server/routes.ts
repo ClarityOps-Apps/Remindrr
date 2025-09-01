@@ -339,8 +339,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               templateType: req.body.templateType || 'fast',
               categories,
               customNotes,
-              notifyEmail: reminder.notifyEmail,
-              notifySms: reminder.notifySms
+              notifyEmail: reminder.notifyEmail ?? true,
+              notifySms: reminder.notifySms ?? false
             });
           } catch (error) {
             console.error('Error creating template:', error);
@@ -632,7 +632,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: 'test',
         reminderId: 'test',
         dueAt: new Date(),
-        status: 'pending' as const,
+        state: 'pending' as const,
+        lastError: null,
         createdAt: new Date(),
         updatedAt: new Date()
       };
@@ -748,6 +749,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating onboarding state:", error);
       res.status(500).json({ message: "Failed to update onboarding state" });
+    }
+  });
+
+  // Reminder completion route
+  app.post("/api/reminders/:id/complete", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const reminderId = req.params.id;
+      const { note } = req.body;
+
+      const { markReminderAsCompleted } = await import('./services/reminder-lifecycle');
+      await markReminderAsCompleted(reminderId, userId, note);
+
+      res.json({ message: "Reminder marked as completed successfully" });
+    } catch (error) {
+      console.error("Error completing reminder:", error);
+      res.status(500).json({ 
+        message: "Failed to complete reminder", 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

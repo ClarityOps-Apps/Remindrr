@@ -669,6 +669,105 @@ export class DatabaseStorage implements IStorage {
       .delete(templates)
       .where(and(eq(templates.id, id), eq(templates.userId, userId)));
   }
+
+  // Additional methods for reminder lifecycle management
+  async getPendingOccurrencesByReminder(reminderId: string): Promise<ReminderOccurrence[]> {
+    return await db
+      .select()
+      .from(reminderOccurrences)
+      .where(and(
+        eq(reminderOccurrences.reminderId, reminderId),
+        eq(reminderOccurrences.state, 'pending')
+      ));
+  }
+
+  async getFutureOccurrencesByReminder(reminderId: string): Promise<ReminderOccurrence[]> {
+    const now = new Date();
+    return await db
+      .select()
+      .from(reminderOccurrences)
+      .where(and(
+        eq(reminderOccurrences.reminderId, reminderId),
+        sql`${reminderOccurrences.dueAt} > ${now}`
+      ));
+  }
+
+  async getAllOccurrencesByReminder(reminderId: string): Promise<ReminderOccurrence[]> {
+    return await db
+      .select()
+      .from(reminderOccurrences)
+      .where(eq(reminderOccurrences.reminderId, reminderId))
+      .orderBy(asc(reminderOccurrences.dueAt));
+  }
+
+  async getRecentlyDeliveredReminders(): Promise<Reminder[]> {
+    // Get reminders that have had occurrences marked as 'sent' in the last hour
+    const oneHourAgo = new Date();
+    oneHourAgo.setHours(oneHourAgo.getHours() - 1);
+
+    return await db
+      .selectDistinct({
+        id: reminders.id,
+        userId: reminders.userId,
+        contactId: reminders.contactId,
+        scheduleType: reminders.scheduleType,
+        specificAt: reminders.specificAt,
+        cadenceEveryValue: reminders.cadenceEveryValue,
+        cadenceEveryUnit: reminders.cadenceEveryUnit,
+        cadenceTotalRepeats: reminders.cadenceTotalRepeats,
+        reasonOverride: reminders.reasonOverride,
+        notifyEmail: reminders.notifyEmail,
+        notifySms: reminders.notifySms,
+        status: reminders.status,
+        createdAt: reminders.createdAt,
+        updatedAt: reminders.updatedAt,
+      })
+      .from(reminders)
+      .innerJoin(reminderOccurrences, eq(reminders.id, reminderOccurrences.reminderId))
+      .where(and(
+        eq(reminderOccurrences.state, 'sent'),
+        sql`${reminderOccurrences.updatedAt} > ${oneHourAgo}`,
+        eq(reminders.status, 'active')
+      ));
+  }
+
+  async getReminderForSystem(reminderId: string): Promise<ReminderWithDetails | undefined> {
+    // System method to get reminder without user filtering for lifecycle management
+    const [result] = await db
+      .select({
+        id: reminders.id,
+        userId: reminders.userId,
+        contactId: reminders.contactId,
+        scheduleType: reminders.scheduleType,
+        specificAt: reminders.specificAt,
+        cadenceEveryValue: reminders.cadenceEveryValue,
+        cadenceEveryUnit: reminders.cadenceEveryUnit,
+        cadenceTotalRepeats: reminders.cadenceTotalRepeats,
+        reasonOverride: reminders.reasonOverride,
+        notifyEmail: reminders.notifyEmail,
+        notifySms: reminders.notifySms,
+        status: reminders.status,
+        createdAt: reminders.createdAt,
+        updatedAt: reminders.updatedAt,
+        contact: {
+          id: contacts.id,
+          fullName: contacts.fullName,
+          importanceReason: contacts.importanceReason,
+          relationshipNature: contacts.relationshipNature,
+        },
+        user: {
+          id: users.id,
+          email: users.email,
+          timezone: users.timezone,
+        },
+      })
+      .from(reminders)
+      .innerJoin(contacts, eq(reminders.contactId, contacts.id))
+      .innerJoin(users, eq(reminders.userId, users.id))
+      .where(eq(reminders.id, reminderId));
+
+    return result;
+  }
 }
 
 export const storage = new DatabaseStorage();
