@@ -44,22 +44,22 @@ const tourSteps: TourStep[] = [
     description: 'Access your reminder management section. This includes creating new reminders, viewing active ones, and using templates.',
     target: '[data-testid="nav-reminders"]',
     icon: <Clock className="w-5 h-5" />,
-    position: 'right'
-  },
-  {
-    id: 'templates',
-    title: 'Use Templates',
-    description: 'Save time with reusable templates for common reminder types like follow-ups and check-ins. Expand the Reminders section to find Templates.',
-    target: '[data-testid="nav-reminders"]',
-    icon: <Lightbulb className="w-5 h-5" />,
     position: 'right',
     action: () => {
-      // Auto-expand reminders section for template step
+      // Auto-expand reminders section for next step
       const remindersButton = document.querySelector('[data-testid="nav-reminders"]') as HTMLButtonElement;
       if (remindersButton) {
         remindersButton.click();
       }
     }
+  },
+  {
+    id: 'templates',
+    title: 'Use Templates',
+    description: 'Save time with reusable templates for common reminder types like follow-ups and check-ins.',
+    target: '[data-testid="nav-templates"]',
+    icon: <Lightbulb className="w-5 h-5" />,
+    position: 'right'
   },
   {
     id: 'settings',
@@ -85,8 +85,35 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
     if (!isOpen || !currentStepData) return;
 
     const updateHighlight = () => {
-      const targetElement = document.querySelector(currentStepData.target) as HTMLElement;
-      
+      // Add delay for DOM updates (like menu expansion)
+      setTimeout(() => {
+        let targetElement = document.querySelector(currentStepData.target) as HTMLElement;
+        
+        // Special handling for Templates step - wait for menu expansion
+        if (currentStepData.id === 'templates' && !targetElement) {
+          // Try multiple times to find the Templates element as menu expands
+          let attempts = 0;
+          const findTemplatesElement = () => {
+            targetElement = document.querySelector(currentStepData.target) as HTMLElement;
+            attempts++;
+            
+            if (!targetElement && attempts < 10) {
+              setTimeout(findTemplatesElement, 100);
+              return;
+            }
+            
+            // Proceed with positioning once element is found or max attempts reached
+            positionTooltip(targetElement);
+          };
+          findTemplatesElement();
+          return;
+        }
+        
+        positionTooltip(targetElement);
+      }, 100);
+    };
+    
+    const positionTooltip = (targetElement: HTMLElement | null) => {
       if (targetElement && currentStepData.target !== 'body') {
         const rect = targetElement.getBoundingClientRect();
         const padding = 8;
@@ -142,15 +169,12 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
     if (isLastStep) {
       onComplete();
     } else {
-      setCurrentStep(prev => prev + 1);
-      
-      // Execute action for the next step if it has one
-      const nextStep = tourSteps[currentStep + 1];
-      if (nextStep?.action) {
-        setTimeout(() => {
-          nextStep.action!();
-        }, 500);
+      // Execute action for the current step before moving to next
+      if (currentStepData?.action) {
+        currentStepData.action();
       }
+      
+      setCurrentStep(prev => prev + 1);
     }
   };
 
