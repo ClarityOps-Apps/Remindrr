@@ -151,6 +151,39 @@ export default function RemindersActive() {
     toggleReminderMutation.mutate({ id, status: newStatus });
   };
 
+  const handleComplete = async (id: string) => {
+    try {
+      const response = await fetch(`/api/reminders/${id}/complete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          note: 'Manually completed by user'
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to complete reminder');
+      }
+
+      // Refresh the reminders lists
+      queryClient.invalidateQueries({ queryKey: ['/api/reminders'] });
+      
+      toast({
+        title: 'Reminder Completed',
+        description: 'The reminder has been marked as completed and archived.',
+      });
+    } catch (error) {
+      console.error('Error completing reminder:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to complete reminder. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   if (activeLoading || pausedLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -244,6 +277,15 @@ export default function RemindersActive() {
                           )}
                         </DialogContent>
                       </Dialog>
+                      
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleComplete(reminder.id)}
+                        className="text-blue-600 hover:text-blue-700"
+                      >
+                        Complete
+                      </Button>
                       
                       <Button
                         variant="outline"

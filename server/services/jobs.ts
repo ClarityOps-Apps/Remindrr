@@ -304,6 +304,15 @@ async function handleSendNotification(data: SendNotificationJobData) {
     // Update occurrence state
     if (hasSuccess) {
       await storage.updateOccurrenceState(occurrence.id, 'sent');
+      
+      // Process reminder lifecycle after successful delivery
+      const { handleReminderLifecycle } = await import('./reminder-lifecycle');
+      try {
+        await handleReminderLifecycle(reminder.id);
+      } catch (lifecycleError) {
+        console.error(`Failed to process reminder lifecycle for ${reminder.id}:`, lifecycleError);
+        // Don't fail the notification if lifecycle processing fails
+      }
     } else {
       await storage.updateOccurrenceState(occurrence.id, 'failed', 'All delivery attempts failed');
     }
