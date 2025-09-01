@@ -374,24 +374,22 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                       onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
                       className="text-primary"
                     />
-                    <div>
+                    <div className="flex-1 flex items-center space-x-3">
                       <div className="font-medium"># of days from now</div>
-                      <div className="text-sm text-gray-500 flex items-center space-x-2">
-                        {schedulingMode === 'days' && (
-                          <>
-                            <Input
-                              type="number"
-                              value={daysFromNow}
-                              onChange={(e) => setDaysFromNow(parseInt(e.target.value) || 1)}
-                              min="1"
-                              max="365"
-                              className="w-16 h-6 text-xs"
-                              data-testid="input-days-from-now"
-                            />
-                            <span>days</span>
-                          </>
-                        )}
-                      </div>
+                      {schedulingMode === 'days' && (
+                        <>
+                          <Input
+                            type="number"
+                            value={daysFromNow}
+                            onChange={(e) => setDaysFromNow(parseInt(e.target.value) || 1)}
+                            min="1"
+                            max="365"
+                            className="w-16 h-8 text-sm text-center"
+                            data-testid="input-days-from-now"
+                          />
+                          <span className="text-sm text-gray-500">days</span>
+                        </>
+                      )}
                     </div>
                   </label>
                 </div>
