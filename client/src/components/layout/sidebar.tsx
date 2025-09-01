@@ -115,7 +115,7 @@ export default function Sidebar() {
                     onClick={() => setLocation(item.href!)}
                     className={`w-full flex items-center p-3 rounded-lg transition-colors text-left ${
                       isActive
-                        ? "bg-primary text-primary-foreground font-medium"
+                        ? "bg-primary/20 text-primary font-medium"
                         : "hover:bg-muted"
                     }`}
                     data-testid={`nav-${item.name.toLowerCase()}`}
