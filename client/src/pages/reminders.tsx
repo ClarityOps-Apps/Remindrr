@@ -7,7 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import ReminderForm from "@/components/reminders/reminder-form";
+import FastReminderForm from "@/components/reminders/fast-reminder-form";
 import ReminderCard from "@/components/reminders/reminder-card";
 
 interface Contact {
@@ -236,7 +236,7 @@ export default function Reminders() {
 
       {/* Create/Edit Reminder Form */}
       {(showCreateForm || editingReminder) && (
-        <ReminderForm
+        <FastReminderForm
           reminder={editingReminder}
           contacts={contacts || []}
           onSubmit={(data) => {
