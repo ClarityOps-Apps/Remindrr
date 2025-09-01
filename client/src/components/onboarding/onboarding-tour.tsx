@@ -192,11 +192,12 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
 
   return (
     <div className="fixed inset-0 z-[9999]" ref={overlayRef}>
-      {/* Dark overlay with cutout for highlighted element */}
+      {/* Consistent dark overlay - always present */}
       <div 
         className="absolute inset-0" 
         style={{ 
-          backgroundColor: 'rgba(102, 102, 102, 0.8)'
+          backgroundColor: '#666666',
+          opacity: 0.8
         }} 
       />
       
@@ -206,13 +207,14 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.3 }}
-          className="absolute border-4 border-blue-500 rounded-lg shadow-lg bg-transparent pointer-events-none"
+          className="absolute border-4 border-blue-500 rounded-lg shadow-lg pointer-events-none"
           style={{
             top: highlightPosition.top,
             left: highlightPosition.left,
             width: highlightPosition.width,
             height: highlightPosition.height,
-            boxShadow: '0 0 0 9999px rgba(102, 102, 102, 0.8)',
+            backgroundColor: 'white',
+            zIndex: 1
           }}
         />
       )}
