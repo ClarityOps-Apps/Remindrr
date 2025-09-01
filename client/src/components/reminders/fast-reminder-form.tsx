@@ -319,7 +319,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                 </div>
                 
                 <div className="space-y-3 ml-6">
-                  <label className="flex items-center space-x-3 cursor-pointer">
+                  <label className="flex items-center space-x-3 cursor-pointer h-10">
                     <input
                       type="radio"
                       name="timeMode"
@@ -330,7 +330,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                     <span className="font-medium text-sm">Default ({formatDefaultTime()})</span>
                   </label>
                   
-                  <label className="flex items-center space-x-3 cursor-pointer">
+                  <label className="flex items-center space-x-3 cursor-pointer h-10">
                     <input
                       type="radio"
                       name="timeMode"
@@ -362,7 +362,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                 </div>
                 
                 <div className="space-y-3 ml-6">
-                  <label className="flex items-center space-x-3 cursor-pointer">
+                  <label className="flex items-center space-x-3 cursor-pointer h-10">
                     <input
                       type="radio"
                       name="schedulingMode"
@@ -390,7 +390,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                     </div>
                   </label>
                   
-                  <label className="flex items-center space-x-3 cursor-pointer">
+                  <label className="flex items-center space-x-3 cursor-pointer h-10">
                     <input
                       type="radio"
                       name="schedulingMode"
