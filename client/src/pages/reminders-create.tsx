@@ -64,7 +64,8 @@ export default function RemindersCreate() {
       return response;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
       toast({ 
         title: "Reminder created successfully!",
         description: "Your reminder has been saved and will notify you at the scheduled time."

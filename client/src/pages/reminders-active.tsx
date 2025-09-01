@@ -25,7 +25,7 @@ interface Reminder {
   cadenceOverride?: string;
   notifyEmail: boolean;
   notifySms: boolean;
-  isActive: boolean;
+  status: 'active' | 'paused' | 'archived';
   nextOccurrence?: string;
 }
 
@@ -43,8 +43,12 @@ export default function RemindersActive() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  const { data: reminders, isLoading } = useQuery<Reminder[]>({
-    queryKey: ["/api/reminders"],
+  const { data: activeReminders, isLoading: activeLoading } = useQuery<Reminder[]>({
+    queryKey: ["/api/reminders?status=active"],
+  });
+
+  const { data: pausedReminders, isLoading: pausedLoading } = useQuery<Reminder[]>({
+    queryKey: ["/api/reminders?status=paused"],
   });
 
   const { data: contacts } = useQuery<Contact[]>({
@@ -53,13 +57,11 @@ export default function RemindersActive() {
 
   const updateReminderMutation = useMutation({
     mutationFn: async (data: { id: string; reminder: ReminderFormData }) => {
-      return apiRequest(`/api/reminders/${data.id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data.reminder),
-      });
+      return apiRequest("PATCH", `/api/reminders/${data.id}`, data.reminder);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
       setIsEditDialogOpen(false);
       setEditingReminder(null);
       toast({ title: "Reminder updated successfully" });
@@ -75,12 +77,11 @@ export default function RemindersActive() {
 
   const deleteReminderMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest(`/api/reminders/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", `/api/reminders/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
       toast({ title: "Reminder deleted successfully" });
     },
     onError: (error) => {
@@ -93,14 +94,12 @@ export default function RemindersActive() {
   });
 
   const toggleReminderMutation = useMutation({
-    mutationFn: async (data: { id: string; isActive: boolean }) => {
-      return apiRequest(`/api/reminders/${data.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive: data.isActive }),
-      });
+    mutationFn: async (data: { id: string; status: 'active' | 'paused' }) => {
+      return apiRequest("PATCH", `/api/reminders/${data.id}`, { status: data.status });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reminders"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=active"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/reminders?status=paused"] });
       toast({ title: "Reminder status updated" });
     },
     onError: (error) => {
@@ -130,11 +129,12 @@ export default function RemindersActive() {
     deleteReminderMutation.mutate(id);
   };
 
-  const handleToggle = (id: string, currentStatus: boolean) => {
-    toggleReminderMutation.mutate({ id, isActive: !currentStatus });
+  const handleToggle = (id: string, currentStatus: 'active' | 'paused') => {
+    const newStatus = currentStatus === 'active' ? 'paused' : 'active';
+    toggleReminderMutation.mutate({ id, status: newStatus });
   };
 
-  if (isLoading) {
+  if (activeLoading || pausedLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-lg text-muted-foreground">Loading your reminders...</div>
@@ -142,8 +142,8 @@ export default function RemindersActive() {
     );
   }
 
-  const activeReminders = reminders?.filter(r => r.isActive) || [];
-  const inactiveReminders = reminders?.filter(r => !r.isActive) || [];
+  const activeRemindersList = activeReminders || [];
+  const inactiveReminders = pausedReminders || [];
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -155,10 +155,10 @@ export default function RemindersActive() {
       {/* Active Reminders */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Active ({activeReminders.length})</h2>
+          <h2 className="text-xl font-semibold">Active ({activeRemindersList.length})</h2>
         </div>
         
-        {activeReminders.length === 0 ? (
+        {activeRemindersList.length === 0 ? (
           <Card>
             <CardContent className="p-8 text-center">
               <p className="text-muted-foreground mb-4">No active reminders yet.</p>
@@ -169,7 +169,7 @@ export default function RemindersActive() {
           </Card>
         ) : (
           <div className="grid gap-4">
-            {activeReminders.map((reminder) => (
+            {activeRemindersList.map((reminder) => (
               <Card key={reminder.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-6">
                   <div className="flex items-start justify-between">
@@ -222,7 +222,7 @@ export default function RemindersActive() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleToggle(reminder.id, reminder.isActive)}
+                        onClick={() => handleToggle(reminder.id, reminder.status)}
                       >
                         Pause
                       </Button>
@@ -284,7 +284,7 @@ export default function RemindersActive() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleToggle(reminder.id, reminder.isActive)}
+                        onClick={() => handleToggle(reminder.id, reminder.status)}
                       >
                         Resume
                       </Button>
