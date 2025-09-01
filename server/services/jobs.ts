@@ -178,9 +178,12 @@ export async function handleDueDispatcher() {
             delay: 2000,
           },
         });
+        await storage.updateOccurrenceState(occurrence.id, 'queued');
+      } else {
+        // Fallback: process notification immediately when no queue
+        console.log(`Processing notification immediately for occurrence ${occurrence.id}`);
+        await handleSendNotification({ occurrenceId: occurrence.id });
       }
-      
-      await storage.updateOccurrenceState(occurrence.id, 'queued');
     }
   } catch (error) {
     console.error('Due dispatcher failed:', error);

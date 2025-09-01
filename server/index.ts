@@ -38,6 +38,30 @@ app.use((req, res, next) => {
 
 (async () => {
   const server = await registerRoutes(app);
+  
+  // Start notification dispatcher for development (fallback when Redis is not available)
+  if (process.env.NODE_ENV === 'development') {
+    const { handleDueDispatcher } = await import('./services/jobs');
+    
+    // Run immediately on startup
+    setTimeout(async () => {
+      try {
+        console.log('Running initial notification dispatch...');
+        await handleDueDispatcher();
+      } catch (error) {
+        console.error('Initial notification dispatch failed:', error);
+      }
+    }, 2000);
+    
+    // Then run every minute
+    setInterval(async () => {
+      try {
+        await handleDueDispatcher();
+      } catch (error) {
+        console.error('Scheduled notification dispatch failed:', error);
+      }
+    }, 60000); // 1 minute
+  }
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
