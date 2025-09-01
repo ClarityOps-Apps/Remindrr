@@ -5,6 +5,7 @@ import {
   reminderOccurrences,
   deliveries,
   interactions,
+  templates,
   type User,
   type UpsertUser,
   type Contact,
@@ -18,6 +19,8 @@ import {
   type InsertInteraction,
   type Interaction,
   type InteractionWithDetails,
+  type Template,
+  type InsertTemplate,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, or, gte, lte, inArray, sql, count } from "drizzle-orm";
@@ -70,6 +73,13 @@ export interface IStorage {
     thisWeekReaches: number;
     streakDays: number;
   }>;
+
+  // Template operations
+  getTemplates(userId: string): Promise<Template[]>;
+  getTemplate(id: string, userId: string): Promise<Template | undefined>;
+  createTemplate(template: InsertTemplate): Promise<Template>;
+  updateTemplate(id: string, userId: string, updates: Partial<InsertTemplate>): Promise<Template>;
+  deleteTemplate(id: string, userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -585,6 +595,46 @@ export class DatabaseStorage implements IStorage {
       thisWeekReaches: weekReachesCount.count,
       streakDays,
     };
+  }
+
+  // Template operations
+  async getTemplates(userId: string): Promise<Template[]> {
+    return await db
+      .select()
+      .from(templates)
+      .where(eq(templates.userId, userId))
+      .orderBy(desc(templates.createdAt));
+  }
+
+  async getTemplate(id: string, userId: string): Promise<Template | undefined> {
+    const [template] = await db
+      .select()
+      .from(templates)
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)));
+    return template;
+  }
+
+  async createTemplate(template: InsertTemplate): Promise<Template> {
+    const [newTemplate] = await db
+      .insert(templates)
+      .values(template)
+      .returning();
+    return newTemplate;
+  }
+
+  async updateTemplate(id: string, userId: string, updates: Partial<InsertTemplate>): Promise<Template> {
+    const [updatedTemplate] = await db
+      .update(templates)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)))
+      .returning();
+    return updatedTemplate;
+  }
+
+  async deleteTemplate(id: string, userId: string): Promise<void> {
+    await db
+      .delete(templates)
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)));
   }
 }
 

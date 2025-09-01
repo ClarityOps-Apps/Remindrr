@@ -38,8 +38,21 @@ interface Reminder {
   contact: Contact;
 }
 
+interface Template {
+  id: string;
+  name: string;
+  templateType: 'fast' | 'advanced';
+  contactPattern?: any;
+  categories: string[];
+  customNotes?: string;
+  notifyEmail: boolean;
+  notifySms: boolean;
+  advancedConfig?: any;
+}
+
 interface FastReminderFormProps {
   reminder?: Reminder | null;
+  template?: Template | null;
   contacts: Contact[];
   onSubmit: (data: any) => void;
   onCancel: () => void;
@@ -69,7 +82,7 @@ const reminderCategories = [
   "Other"
 ];
 
-export default function FastReminderForm({ reminder, contacts, onSubmit, onCancel, isLoading }: FastReminderFormProps) {
+export default function FastReminderForm({ reminder, template, contacts, onSubmit, onCancel, isLoading }: FastReminderFormProps) {
   const [mode, setMode] = useState<'fast' | 'advanced'>('fast');
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
@@ -89,7 +102,7 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
     retry: false,
   });
 
-  // Pre-populate form when editing
+  // Pre-populate form when editing or using template
   useEffect(() => {
     if (reminder) {
       setSelectedContact(reminder.contact);
@@ -114,8 +127,15 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
         setSchedulingMode('date');
         setUseDefaultTime(false);
       }
+    } else if (template) {
+      // Pre-populate from template
+      setMode(template.templateType);
+      setSelectedCategories(template.categories);
+      setCustomNotes(template.customNotes || "");
+      setNotifyEmail(template.notifyEmail);
+      setNotifySms(template.notifySms);
     }
-  }, [reminder]);
+  }, [reminder, template]);
 
   const filteredContacts = contacts.filter(contact =>
     contact.fullName.toLowerCase().includes(searchTerm.toLowerCase())

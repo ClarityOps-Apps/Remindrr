@@ -35,6 +35,7 @@ export const deliveryChannelEnum = pgEnum("delivery_channel", ["email", "sms"]);
 export const deliveryStatusEnum = pgEnum("delivery_status", ["success", "failed"]);
 export const aiToneEnum = pgEnum("ai_tone", ["friendly", "professional"]);
 export const aiLengthEnum = pgEnum("ai_length", ["short", "medium"]);
+export const templateTypeEnum = pgEnum("template_type", ["fast", "advanced"]);
 
 // Users table (required for Replit Auth)
 export const users = pgTable("users", {
@@ -142,11 +143,31 @@ export const interactions = pgTable("interactions", {
   index("interactions_at_idx").on(table.at),
 ]);
 
+// Templates table
+export const templates = pgTable("templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  templateType: templateTypeEnum("template_type").notNull(),
+  contactPattern: jsonb("contact_pattern"),
+  categories: text("categories").array().default(sql`ARRAY[]::text[]`),
+  customNotes: text("custom_notes"),
+  notifyEmail: boolean("notify_email").default(true),
+  notifySms: boolean("notify_sms").default(false),
+  advancedConfig: jsonb("advanced_config"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("templates_user_id_idx").on(table.userId),
+  index("templates_name_idx").on(table.name),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   contacts: many(contacts),
   reminders: many(reminders),
   interactions: many(interactions),
+  templates: many(templates),
 }));
 
 export const contactsRelations = relations(contacts, ({ one, many }) => ({
@@ -200,6 +221,13 @@ export const interactionsRelations = relations(interactions, ({ one }) => ({
   }),
 }));
 
+export const templatesRelations = relations(templates, ({ one }) => ({
+  user: one(users, {
+    fields: [templates.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -227,6 +255,12 @@ export const insertInteractionSchema = createInsertSchema(interactions).omit({
   createdAt: true,
 });
 
+export const insertTemplateSchema = createInsertSchema(templates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -238,6 +272,8 @@ export type ReminderOccurrence = typeof reminderOccurrences.$inferSelect;
 export type Delivery = typeof deliveries.$inferSelect;
 export type InsertInteraction = z.infer<typeof insertInteractionSchema>;
 export type Interaction = typeof interactions.$inferSelect;
+export type InsertTemplate = z.infer<typeof insertTemplateSchema>;
+export type Template = typeof templates.$inferSelect;
 
 // Extended types for API responses
 export type ContactWithStats = Contact & {
