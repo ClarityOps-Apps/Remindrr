@@ -193,7 +193,7 @@ export default function OnboardingTour({ isOpen, onClose, onComplete }: Onboardi
   return (
     <div className="fixed inset-0 z-[9999]" ref={overlayRef}>
       {/* Dark overlay with cutout for highlighted element */}
-      <div className="absolute inset-0" style={{ backgroundColor: '#666666', opacity: 0.8 }} />
+      <div className="absolute inset-0" style={{ backgroundColor: '#666666CC' }} />
       
       {/* Highlight ring for targeted elements */}
       {currentStepData.target !== 'body' && (
