@@ -355,7 +355,6 @@ export default function FastReminderForm({ reminder, contacts, onSubmit, onCance
                     <div className="flex-1">
                       <div className="font-medium">Specific date</div>
                       <div className="text-sm text-gray-500 flex items-center space-x-2">
-                        <span>Pick exact date</span>
                         {schedulingMode === 'date' && (
                           <Input
                             type="date"
