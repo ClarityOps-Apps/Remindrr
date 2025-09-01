@@ -48,7 +48,11 @@ export function useOnboarding() {
   }, [onboardingState]);
 
   const startTour = () => {
+    console.log('Starting tour manually from Settings');
+    console.log('Current onboarding state:', onboardingState);
+    console.log('Current isTourOpen:', isTourOpen);
     setIsTourOpen(true);
+    console.log('Set isTourOpen to true');
   };
 
   const closeTour = () => {
