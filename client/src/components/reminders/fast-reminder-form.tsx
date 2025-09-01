@@ -327,7 +327,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                       onChange={() => setUseDefaultTime(true)}
                       className="text-primary"
                     />
-                    <span className="font-medium">Default ({formatDefaultTime()})</span>
+                    <span className="font-medium text-sm">Default ({formatDefaultTime()})</span>
                   </label>
                   
                   <label className="flex items-center space-x-3 cursor-pointer">
@@ -339,7 +339,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                       className="text-primary"
                     />
                     <div className="flex items-center space-x-3">
-                      <span className="font-medium">Custom time</span>
+                      <span className="font-medium text-sm">Custom time</span>
                       {!useDefaultTime && (
                         <Input
                           type="time"
@@ -372,7 +372,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                       className="text-primary"
                     />
                     <div className="flex-1 flex items-center space-x-3">
-                      <div className="font-medium"># of days from now</div>
+                      <div className="font-medium text-sm"># of days from now</div>
                       {schedulingMode === 'days' && (
                         <>
                           <Input
@@ -400,7 +400,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                       className="text-primary"
                     />
                     <div className="flex-1 flex items-center space-x-3">
-                      <div className="font-medium">Specific date</div>
+                      <div className="font-medium text-sm">Specific date</div>
                       {schedulingMode === 'date' && (
                         <Input
                           type="date"
@@ -477,7 +477,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                   onCheckedChange={(checked) => setNotifyEmail(checked === true)}
                   data-testid="checkbox-notify-email"
                 />
-                <span className="font-medium">Email</span>
+                <span className="font-medium text-sm">Email</span>
               </label>
               
               <label className="flex items-center space-x-3 cursor-pointer">
@@ -487,7 +487,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
                   onCheckedChange={(checked) => setNotifySms(checked === true)}
                   data-testid="checkbox-notify-sms"
                 />
-                <span className="font-medium">SMS</span>
+                <span className="font-medium text-sm">SMS</span>
               </label>
             </div>
           </CardContent>
