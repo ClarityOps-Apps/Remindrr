@@ -154,13 +154,20 @@ export async function handleDueDispatcher() {
     const fiveMinutesFromNow = new Date();
     fiveMinutesFromNow.setMinutes(fiveMinutesFromNow.getMinutes() + 5);
     
+    console.log(`Looking for occurrences due before: ${fiveMinutesFromNow.toISOString()}`);
     const pendingOccurrences = await storage.getPendingOccurrences(fiveMinutesFromNow);
+    console.log(`Found ${pendingOccurrences.length} pending occurrences`);
     
     for (const occurrence of pendingOccurrences) {
+      console.log(`Processing occurrence ${occurrence.id} due at ${occurrence.dueAt}`);
       const { user } = occurrence.reminder;
       
       // Check quiet hours
-      if (isInQuietHours(occurrence.dueAt, user.timezone || 'America/Los_Angeles')) {
+      console.log(`Checking quiet hours for ${occurrence.dueAt} in timezone ${user.timezone}`);
+      const quietHours = isInQuietHours(occurrence.dueAt, user.timezone || 'America/Los_Angeles');
+      console.log(`Quiet hours result: ${quietHours}`);
+      if (quietHours) {
+        console.log(`Occurrence ${occurrence.id} is in quiet hours, skipping`);
         const nextAllowedTime = getNextAllowedTime(occurrence.dueAt, user.timezone || 'America/Los_Angeles');
         
         // Update the occurrence to be due at the next allowed time
@@ -169,8 +176,11 @@ export async function handleDueDispatcher() {
         continue;
       }
       
+      console.log(`Occurrence ${occurrence.id} not in quiet hours, proceeding with notification`);
+      
       // Queue notification (only if queue is available)
       if (reminderQueue) {
+        console.log(`Using queue for occurrence ${occurrence.id}`);
         await reminderQueue.add('send_notification', { occurrenceId: occurrence.id }, {
           attempts: 5,
           backoff: {

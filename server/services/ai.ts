@@ -44,7 +44,7 @@ export async function generateAISuggestions(
       tags: contact.tags || [],
       likes: contact.likes || "",
       importanceReason: contact.importanceReason || "",
-      birthday: contact.birthday ? contact.birthday.toISOString() : undefined,
+      birthday: contact.birthday ? (contact.birthday instanceof Date ? contact.birthday.toISOString() : contact.birthday) : undefined,
     },
     context: {
       reason: context.reason || contact.importanceReason || "Stay connected",
