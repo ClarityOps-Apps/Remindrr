@@ -21,15 +21,10 @@ export function useOnboarding() {
   // Mutation to update onboarding state
   const updateOnboardingMutation = useMutation({
     mutationFn: async (data: Partial<OnboardingState>) => {
-      const response = await fetch('/api/onboarding', {
+      return apiRequest('/api/onboarding', {
         method: 'PATCH',
         body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
       });
-      if (!response.ok) {
-        throw new Error('Failed to update onboarding state');
-      }
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/onboarding'] });
