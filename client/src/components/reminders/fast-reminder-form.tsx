@@ -1,0 +1,500 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Calendar, Clock, User, Mail, MessageSquare, Zap, Settings } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+
+interface Contact {
+  id: string;
+  fullName: string;
+  relationshipNature?: string;
+  importanceReason?: string;
+}
+
+interface UserSettings {
+  timezone: string;
+  defaultNotifyEmail: boolean;
+  defaultNotifySms: boolean;
+  defaultReminderHour: number;
+  aiTone: string;
+  aiLength: string;
+}
+
+interface Reminder {
+  id: string;
+  scheduleType: 'specific' | 'cadence';
+  specificAt?: string;
+  cadenceEveryValue?: number;
+  cadenceEveryUnit?: 'days' | 'weeks' | 'months';
+  cadenceTotalRepeats?: number;
+  reasonOverride?: string;
+  notifyEmail: boolean;
+  notifySms: boolean;
+  contact: Contact;
+}
+
+interface FastReminderFormProps {
+  reminder?: Reminder | null;
+  contacts: Contact[];
+  onSubmit: (data: any) => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}
+
+const reminderCategories = [
+  "Prospect follow up",
+  "Gentle nudge", 
+  "News update",
+  "Birthday",
+  "Anniversary",
+  "Offer help",
+  "Ask for help",
+  "Congratulations",
+  "Travel",
+  "Hiring",
+  "Promotion",
+  "Certifications",
+  "Speaking gigs",
+  "Family milestones",
+  "Move or relocate",
+  "Travel plans",
+  "Religious/holiday",
+  "Business event",
+  "Social update",
+  "Other"
+];
+
+export default function FastReminderForm({ reminder, contacts, onSubmit, onCancel, isLoading }: FastReminderFormProps) {
+  const [mode, setMode] = useState<'fast' | 'advanced'>('fast');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [customNotes, setCustomNotes] = useState("");
+  const [schedulingMode, setSchedulingMode] = useState<'days' | 'date'>('days');
+  const [daysFromNow, setDaysFromNow] = useState(7);
+  const [specificDate, setSpecificDate] = useState("");
+  const [notifyEmail, setNotifyEmail] = useState(true);
+  const [notifySms, setNotifySms] = useState(false);
+  const [useDefaultTime, setUseDefaultTime] = useState(true);
+  const [customTime, setCustomTime] = useState("09:00");
+
+  // Fetch user settings
+  const { data: settings } = useQuery<UserSettings>({
+    queryKey: ["/api/settings"],
+    retry: false,
+  });
+
+  // Pre-populate form when editing
+  useEffect(() => {
+    if (reminder) {
+      setSelectedContact(reminder.contact);
+      setSearchTerm(reminder.contact.fullName);
+      setNotifyEmail(reminder.notifyEmail);
+      setNotifySms(reminder.notifySms);
+      
+      if (reminder.reasonOverride) {
+        // Parse categories and custom notes
+        const parts = reminder.reasonOverride.split(' • ');
+        const categories = parts.filter(part => reminderCategories.includes(part));
+        const customText = parts.filter(part => !reminderCategories.includes(part)).join(' • ');
+        
+        setSelectedCategories(categories);
+        setCustomNotes(customText);
+      }
+
+      if (reminder.specificAt) {
+        const date = new Date(reminder.specificAt);
+        setSpecificDate(date.toISOString().split('T')[0]);
+        setCustomTime(date.toTimeString().slice(0, 5));
+        setSchedulingMode('date');
+        setUseDefaultTime(false);
+      }
+    }
+  }, [reminder]);
+
+  const filteredContacts = contacts.filter(contact =>
+    contact.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const formatDefaultTime = () => {
+    if (!settings) return "9:00 AM";
+    const hour = settings.defaultReminderHour;
+    const period = hour >= 12 ? 'PM' : 'AM';
+    const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+    return `${displayHour}:00 ${period}`;
+  };
+
+  const handleCategoryToggle = (category: string) => {
+    setSelectedCategories(prev => 
+      prev.includes(category) 
+        ? prev.filter(c => c !== category)
+        : [...prev, category]
+    );
+  };
+
+  const handleContactSelect = (contact: Contact) => {
+    setSelectedContact(contact);
+    setSearchTerm(contact.fullName);
+  };
+
+  const calculateReminderDate = () => {
+    if (schedulingMode === 'date' && specificDate) {
+      return new Date(specificDate);
+    } else {
+      const date = new Date();
+      date.setDate(date.getDate() + daysFromNow);
+      return date;
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedContact) return;
+
+    const reminderDate = calculateReminderDate();
+    const time = useDefaultTime ? 
+      `${(settings?.defaultReminderHour || 9).toString().padStart(2, '0')}:00` : 
+      customTime;
+    
+    const reminderDateTime = new Date(reminderDate);
+    const [hours, minutes] = time.split(':');
+    reminderDateTime.setHours(parseInt(hours), parseInt(minutes));
+
+    const reasonText = [
+      ...selectedCategories,
+      customNotes
+    ].filter(Boolean).join(' • ');
+
+    const submitData = {
+      contactId: selectedContact.id,
+      scheduleType: 'specific',
+      specificAt: reminderDateTime.toISOString(),
+      reasonOverride: reasonText || undefined,
+      notifyEmail,
+      notifySms,
+    };
+
+    onSubmit(submitData);
+  };
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 fade-in">
+      {/* Mode Toggle */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="flex">
+            <button
+              onClick={() => setMode('fast')}
+              className={`flex-1 p-6 text-center transition-all duration-200 ${
+                mode === 'fast' 
+                  ? 'bg-gradient-to-r from-blue-50 to-green-50 border-b-2 border-primary' 
+                  : 'bg-gray-50 hover:bg-gray-100'
+              }`}
+              data-testid="button-fast-mode"
+            >
+              <Zap className={`w-6 h-6 mx-auto mb-2 ${mode === 'fast' ? 'text-primary' : 'text-gray-400'}`} />
+              <div className={`font-semibold ${mode === 'fast' ? 'text-primary' : 'text-gray-600'}`}>
+                FAST Remindrr™
+              </div>
+              <div className="text-sm text-gray-500 mt-1">Quick & simple</div>
+            </button>
+            <button
+              onClick={() => setMode('advanced')}
+              className={`flex-1 p-6 text-center transition-all duration-200 ${
+                mode === 'advanced' 
+                  ? 'bg-gradient-to-r from-blue-50 to-green-50 border-b-2 border-primary' 
+                  : 'bg-gray-50 hover:bg-gray-100'
+              }`}
+              data-testid="button-advanced-mode"
+            >
+              <Settings className={`w-6 h-6 mx-auto mb-2 ${mode === 'advanced' ? 'text-primary' : 'text-gray-400'}`} />
+              <div className={`font-semibold ${mode === 'advanced' ? 'text-primary' : 'text-gray-600'}`}>
+                ADVANCED Remindrr™
+              </div>
+              <div className="text-sm text-gray-500 mt-1">Full control</div>
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Contact Selection */}
+        <Card className="hover-lift">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3 mb-4">
+              <User className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-semibold">Choose Contact</h3>
+            </div>
+            
+            <div className="relative">
+              <Input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  if (!e.target.value) {
+                    setSelectedContact(null);
+                  }
+                }}
+                placeholder="Start typing a contact name..."
+                className="text-lg py-3"
+                data-testid="input-contact-search"
+              />
+              
+              {/* Contact suggestions */}
+              {searchTerm && !selectedContact && filteredContacts.length > 0 && (
+                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                  {filteredContacts.slice(0, 5).map(contact => (
+                    <button
+                      key={contact.id}
+                      type="button"
+                      onClick={() => handleContactSelect(contact)}
+                      className="w-full text-left p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0"
+                      data-testid={`contact-option-${contact.id}`}
+                    >
+                      <div className="font-medium text-lg">{contact.fullName}</div>
+                      {contact.relationshipNature && (
+                        <div className="text-sm text-gray-500">{contact.relationshipNature}</div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            
+            {/* Selected contact preview */}
+            {selectedContact && (
+              <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg flex items-center space-x-3">
+                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                  <span className="text-primary font-semibold text-lg">
+                    {selectedContact.fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                  </span>
+                </div>
+                <div>
+                  <p className="font-semibold text-lg" data-testid="selected-contact-name">{selectedContact.fullName}</p>
+                  <p className="text-sm text-gray-600">
+                    {selectedContact.relationshipNature || 'Contact'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Scheduling */}
+        <Card className="hover-lift">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3 mb-4">
+              <Calendar className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-semibold">When to Remind</h3>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                  <input
+                    type="radio"
+                    name="schedulingMode"
+                    value="days"
+                    checked={schedulingMode === 'days'}
+                    onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
+                    className="mr-3"
+                  />
+                  <div className="flex-1">
+                    <div className="font-medium">Days from now</div>
+                    <div className="text-sm text-gray-500">Quick and flexible</div>
+                    {schedulingMode === 'days' && (
+                      <div className="mt-3">
+                        <Input
+                          type="number"
+                          value={daysFromNow}
+                          onChange={(e) => setDaysFromNow(parseInt(e.target.value) || 1)}
+                          min="1"
+                          max="365"
+                          className="w-20"
+                          data-testid="input-days-from-now"
+                        />
+                        <span className="ml-2 text-gray-600">days</span>
+                      </div>
+                    )}
+                  </div>
+                </label>
+              </div>
+              
+              <div>
+                <label className="flex items-center p-4 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                  <input
+                    type="radio"
+                    name="schedulingMode"
+                    value="date"
+                    checked={schedulingMode === 'date'}
+                    onChange={(e) => setSchedulingMode(e.target.value as 'days' | 'date')}
+                    className="mr-3"
+                  />
+                  <div className="flex-1">
+                    <div className="font-medium">Specific date</div>
+                    <div className="text-sm text-gray-500">Pick exact date</div>
+                    {schedulingMode === 'date' && (
+                      <div className="mt-3">
+                        <Input
+                          type="date"
+                          value={specificDate}
+                          onChange={(e) => setSpecificDate(e.target.value)}
+                          className="w-full"
+                          data-testid="input-specific-date"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* Time selection */}
+            <div className="mt-6 pt-6 border-t border-gray-200">
+              <div className="flex items-center space-x-3 mb-3">
+                <Clock className="w-4 h-4 text-primary" />
+                <span className="font-medium">Reminder Time</span>
+              </div>
+              
+              <div className="flex items-center space-x-4">
+                <label className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    name="timeMode"
+                    checked={useDefaultTime}
+                    onChange={() => setUseDefaultTime(true)}
+                  />
+                  <span className="text-sm">Default ({formatDefaultTime()})</span>
+                </label>
+                
+                <label className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    name="timeMode"
+                    checked={!useDefaultTime}
+                    onChange={() => setUseDefaultTime(false)}
+                  />
+                  <span className="text-sm">Custom time</span>
+                  {!useDefaultTime && (
+                    <Input
+                      type="time"
+                      value={customTime}
+                      onChange={(e) => setCustomTime(e.target.value)}
+                      className="w-24 ml-2"
+                      data-testid="input-custom-time"
+                    />
+                  )}
+                </label>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Reminder Categories */}
+        <Card className="hover-lift">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3 mb-4">
+              <MessageSquare className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-semibold">Why are you following up?</h3>
+            </div>
+            
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mb-4">
+              {reminderCategories.map(category => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => handleCategoryToggle(category)}
+                  className={`p-3 text-sm rounded-lg border transition-all duration-200 text-left ${
+                    selectedCategories.includes(category)
+                      ? 'bg-primary text-white border-primary shadow-md'
+                      : 'bg-gray-50 hover:bg-gray-100 border-gray-200'
+                  }`}
+                  data-testid={`category-${category.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+            
+            <div>
+              <Label htmlFor="customNotes" className="text-sm font-medium">
+                Additional context (optional)
+              </Label>
+              <Textarea
+                id="customNotes"
+                value={customNotes}
+                onChange={(e) => setCustomNotes(e.target.value)}
+                placeholder="Add any specific details you want to remember..."
+                rows={3}
+                className="mt-2"
+                data-testid="textarea-custom-notes"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Notification Preferences */}
+        <Card className="hover-lift">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-3 mb-4">
+              <Mail className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-semibold">How to notify you</h3>
+            </div>
+            
+            <div className="flex space-x-6">
+              <label className="flex items-center space-x-3 cursor-pointer">
+                <Checkbox
+                  id="notifyEmail"
+                  checked={notifyEmail}
+                  onCheckedChange={(checked) => setNotifyEmail(checked === true)}
+                  data-testid="checkbox-notify-email"
+                />
+                <span className="font-medium">Email</span>
+              </label>
+              
+              <label className="flex items-center space-x-3 cursor-pointer">
+                <Checkbox
+                  id="notifySms"
+                  checked={notifySms}
+                  onCheckedChange={(checked) => setNotifySms(checked === true)}
+                  data-testid="checkbox-notify-sms"
+                />
+                <span className="font-medium">SMS</span>
+              </label>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Actions */}
+        <div className="flex justify-between items-center pt-6">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isLoading}
+            className="px-8"
+            data-testid="button-cancel"
+          >
+            Cancel
+          </Button>
+          
+          <Button
+            type="submit"
+            disabled={isLoading || !selectedContact}
+            className="px-8 py-3 text-lg bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700"
+            data-testid="button-create-reminder"
+          >
+            {isLoading ? (reminder ? "Updating..." : "Creating...") : (reminder ? "Update Remindrr™" : "Create Remindrr™")}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
