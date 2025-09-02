@@ -155,7 +155,7 @@ export default function RemindersTemplates() {
                         <Settings className="w-6 h-6 text-primary mt-1" />
                       )}
                       <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-primary mb-1">{template.name}</h3>
+                        <h4 className="font-semibold text-sm">{template.name}</h4>
                         {template.customNotes && (
                           <p className="text-sm text-gray-600 line-clamp-2 mt-2">
                             {template.customNotes}
