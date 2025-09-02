@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
+import { Mail, MessageSquare, Zap, Settings } from "lucide-react";
 
 interface Template {
   id: string;
@@ -140,134 +141,156 @@ export default function RemindersTemplates() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-4">
           {templates.map((template) => (
-            <Card key={template.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-center space-x-2">
-                      <CardTitle className="text-lg">{template.name}</CardTitle>
-                      <Badge variant={template.templateType === 'fast' ? 'default' : 'secondary'}>
-                        {template.templateType.toUpperCase()}
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent className="space-y-4">
-                {/* Categories */}
-                {template.categories.length > 0 && (
-                  <div>
-                    <p className="text-sm font-medium mb-2">Categories:</p>
-                    <div className="flex flex-wrap gap-1">
-                      {template.categories.slice(0, 3).map((category) => (
-                        <Badge key={category} variant="outline" className="text-xs">
-                          {category}
-                        </Badge>
-                      ))}
-                      {template.categories.length > 3 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{template.categories.length - 3} more
-                        </Badge>
+            <Card key={template.id} className="hover-lift transition-all duration-200">
+              <CardContent className="p-0">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-0">
+                  {/* Header Section */}
+                  <div className="p-6 bg-gradient-to-r from-blue-50 to-green-50 border-r border-gray-100">
+                    <div className="flex items-start space-x-3">
+                      {template.templateType === 'fast' ? (
+                        <Zap className="w-6 h-6 text-primary mt-1" />
+                      ) : (
+                        <Settings className="w-6 h-6 text-primary mt-1" />
                       )}
+                      <div className="flex-1">
+                        <h3 className="text-lg font-semibold text-primary mb-1">{template.name}</h3>
+                        <Badge variant={template.templateType === 'fast' ? 'default' : 'secondary'} className="mb-2">
+                          {template.templateType.toUpperCase()}
+                        </Badge>
+                        {template.customNotes && (
+                          <p className="text-sm text-gray-600 line-clamp-2 mt-2">
+                            {template.customNotes}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                )}
 
-                {/* Custom Notes Preview */}
-                {template.customNotes && (
-                  <div>
-                    <p className="text-sm font-medium mb-1">Notes:</p>
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {template.customNotes}
-                    </p>
-                  </div>
-                )}
-
-                {/* Notification Preferences */}
-                <div>
-                  <p className="text-sm font-medium mb-2">Notifications:</p>
-                  <div className="flex space-x-2">
-                    {template.notifyEmail && <Badge variant="outline">Email</Badge>}
-                    {template.notifySms && <Badge variant="outline">SMS</Badge>}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex space-x-2 pt-2">
-                  <Button 
-                    size="sm" 
-                    onClick={() => handleUseTemplate(template)}
-                    className="flex-1"
-                  >
-                    Use Template
-                  </Button>
-                  
-                  <Dialog open={isEditDialogOpen && editingTemplate?.id === template.id} onOpenChange={setIsEditDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => handleEditTemplate(template)}
-                      >
-                        Edit
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Edit Template Name</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="templateName">Template Name</Label>
-                          <Input
-                            id="templateName"
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            placeholder="Enter template name"
-                          />
-                        </div>
-                        <div className="flex justify-end space-x-2">
-                          <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
-                            Cancel
-                          </Button>
-                          <Button 
-                            onClick={handleSaveEdit}
-                            disabled={!editName.trim() || updateTemplateMutation.isPending}
+                  {/* Categories Section */}
+                  <div className="p-6 border-r border-gray-100">
+                    <div className="flex items-center space-x-3 mb-3">
+                      <MessageSquare className="w-5 h-5 text-primary" />
+                      <h4 className="font-semibold text-sm">Follow-up reasons</h4>
+                    </div>
+                    {template.categories.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-1">
+                        {template.categories.slice(0, 4).map((category) => (
+                          <div
+                            key={category}
+                            className="p-2 text-xs rounded-md bg-primary/10 text-primary text-center truncate"
                           >
-                            Save Changes
-                          </Button>
-                        </div>
+                            {category}
+                          </div>
+                        ))}
+                        {template.categories.length > 4 && (
+                          <div className="p-2 text-xs rounded-md bg-gray-100 text-gray-600 text-center">
+                            +{template.categories.length - 4} more
+                          </div>
+                        )}
                       </div>
-                    </DialogContent>
-                  </Dialog>
-                  
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                        Delete
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Template</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Are you sure you want to delete "{template.name}"? This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => handleDeleteTemplate(template.id)}
-                          className="bg-red-600 hover:bg-red-700"
+                    ) : (
+                      <p className="text-sm text-gray-500">No categories selected</p>
+                    )}
+                  </div>
+
+                  {/* Actions & Notifications Section */}
+                  <div className="p-6">
+                    <div className="space-y-4">
+                      {/* Notifications */}
+                      <div className="flex items-center space-x-3 mb-3">
+                        <Mail className="w-5 h-5 text-primary" />
+                        <h4 className="font-semibold text-sm">Notifications</h4>
+                      </div>
+                      <div className="flex space-x-2 mb-4">
+                        {template.notifyEmail && (
+                          <Badge variant="outline" className="text-xs">Email</Badge>
+                        )}
+                        {template.notifySms && (
+                          <Badge variant="outline" className="text-xs">SMS</Badge>
+                        )}
+                        {!template.notifyEmail && !template.notifySms && (
+                          <span className="text-sm text-gray-500">None selected</span>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex space-x-2">
+                        <Button 
+                          size="sm" 
+                          onClick={() => handleUseTemplate(template)}
+                          className="flex-1 bg-primary hover:bg-primary/90"
                         >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                          Use Template
+                        </Button>
+                        
+                        <Dialog open={isEditDialogOpen && editingTemplate?.id === template.id} onOpenChange={setIsEditDialogOpen}>
+                          <DialogTrigger asChild>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => handleEditTemplate(template)}
+                            >
+                              Edit
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Edit Template Name</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                              <div>
+                                <Label htmlFor="templateName">Template Name</Label>
+                                <Input
+                                  id="templateName"
+                                  value={editName}
+                                  onChange={(e) => setEditName(e.target.value)}
+                                  placeholder="Enter template name"
+                                />
+                              </div>
+                              <div className="flex justify-end space-x-2">
+                                <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                                  Cancel
+                                </Button>
+                                <Button 
+                                  onClick={handleSaveEdit}
+                                  disabled={!editName.trim() || updateTemplateMutation.isPending}
+                                >
+                                  Save Changes
+                                </Button>
+                              </div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                        
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
+                              Delete
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Template</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete "{template.name}"? This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDeleteTemplate(template.id)}
+                                className="bg-red-600 hover:bg-red-700"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
