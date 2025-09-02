@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import { Mail, MessageSquare, Zap, Settings } from "lucide-react";
+import { Mail, MessageSquare, Zap, Settings, Clock, Calendar } from "lucide-react";
 
 interface Template {
   id: string;
@@ -24,6 +24,29 @@ interface Template {
   advancedConfig?: any;
   createdAt: string;
 }
+
+// Helper function to format timing information
+const formatTimingInfo = (template: Template) => {
+  const config = template.advancedConfig;
+  if (!config) return { time: 'Not specified', date: 'Not specified' };
+
+  let time = 'Not specified';
+  let date = 'Not specified';
+
+  // Format time and date information based on schedule type
+  if (config.scheduleType === 'specific' && config.specificAt) {
+    // For specific dates
+    const specificDate = new Date(config.specificAt);
+    time = specificDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    date = 'Custom';
+  } else if (config.scheduleType === 'cadence' && config.cadenceEveryValue && config.cadenceEveryUnit) {
+    // For cadence-based (# of days)
+    time = 'Default time';
+    date = `${config.cadenceEveryValue} ${config.cadenceEveryUnit}`;
+  }
+
+  return { time, date };
+};
 
 export default function RemindersTemplates() {
   const [, setLocation] = useLocation();
@@ -145,7 +168,7 @@ export default function RemindersTemplates() {
           {templates.map((template) => (
             <Card key={template.id} className="hover-lift transition-all duration-200">
               <CardContent className="p-0">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-0">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-0">
                   {/* Header Section */}
                   <div className="p-6 bg-gradient-to-r from-blue-50 to-green-50 border-r border-gray-100">
                     <div className="flex items-start space-x-3">
@@ -190,6 +213,40 @@ export default function RemindersTemplates() {
                     ) : (
                       <p className="text-sm text-gray-500">No categories selected</p>
                     )}
+                  </div>
+
+                  {/* Timing Section */}
+                  <div className="p-6 border-r border-gray-100">
+                    <div className="space-y-4">
+                      {(() => {
+                        const timing = formatTimingInfo(template);
+                        return (
+                          <>
+                            {/* Remindrr™ Time */}
+                            <div>
+                              <div className="flex items-center space-x-3 mb-2">
+                                <Clock className="w-5 h-5 text-primary" />
+                                <h4 className="font-semibold text-sm">Remindrr™ Time</h4>
+                              </div>
+                              <div className="p-2 text-xs rounded-md bg-primary/10 text-primary text-center">
+                                {timing.time}
+                              </div>
+                            </div>
+
+                            {/* Remindrr™ Date */}
+                            <div>
+                              <div className="flex items-center space-x-3 mb-2">
+                                <Calendar className="w-5 h-5 text-primary" />
+                                <h4 className="font-semibold text-sm">Remindrr™ Date</h4>
+                              </div>
+                              <div className="p-2 text-xs rounded-md bg-primary/10 text-primary text-center">
+                                {timing.date}
+                              </div>
+                            </div>
+                          </>
+                        );
+                      })()}
+                    </div>
                   </div>
 
                   {/* Actions & Notifications Section */}
