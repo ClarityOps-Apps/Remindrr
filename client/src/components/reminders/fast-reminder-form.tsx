@@ -221,7 +221,7 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 fade-in">
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form id="reminder-form" onSubmit={handleSubmit} className="space-y-6">
         {/* Contact Selection and Notification Preferences */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="hover-lift">
@@ -510,29 +510,37 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
           </Card>
         )}
 
-        {/* Actions */}
-        <div className="flex justify-between items-center pt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            disabled={isLoading}
-            className="px-8"
-            data-testid="button-cancel"
-          >
-            Cancel
-          </Button>
-          
-          <Button
-            type="submit"
-            disabled={isLoading || !selectedContact}
-            className="px-8 py-3 text-lg bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700"
-            data-testid="button-create-reminder"
-          >
-            {isLoading ? (reminder ? "Updating..." : "Creating...") : (reminder ? "Update Remindrr™" : "Create Remindrr™")}
-          </Button>
-        </div>
+        {/* Spacer for sticky action bar */}
+        <div className="h-20"></div>
       </form>
+
+      {/* Sticky Action Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-sm border-t border-gray-200 shadow-lg lg:left-64">
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <div className="flex justify-between items-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={isLoading}
+              className="px-6 py-2"
+              data-testid="button-cancel"
+            >
+              Cancel
+            </Button>
+            
+            <Button
+              type="submit"
+              form="reminder-form"
+              disabled={isLoading || !selectedContact}
+              className="px-8 py-3 text-lg bg-gradient-to-r from-blue-600 to-green-600 hover:from-blue-700 hover:to-green-700 shadow-lg"
+              data-testid="button-create-reminder"
+            >
+              {isLoading ? (reminder ? "Updating..." : "Creating...") : (reminder ? "Update Remindrr™" : "Create Remindrr™")}
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
