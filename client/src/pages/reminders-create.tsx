@@ -99,7 +99,7 @@ export default function RemindersCreate() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      <div className="sticky top-0 z-10 bg-background pb-4 text-center space-y-2">
+      <div className="sticky top-0 z-10 bg-background pt-4 lg:pt-8 pb-4 text-center space-y-2">
         <h1 className="text-3xl font-bold">
           {templateData ? `Create from "${templateData.name}"` : 'Create New Reminder'}
         </h1>
