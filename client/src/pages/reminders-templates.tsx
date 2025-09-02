@@ -156,9 +156,6 @@ export default function RemindersTemplates() {
                       )}
                       <div className="flex-1">
                         <h3 className="text-lg font-semibold text-primary mb-1">{template.name}</h3>
-                        <Badge variant={template.templateType === 'fast' ? 'default' : 'secondary'} className="mb-2">
-                          {template.templateType.toUpperCase()}
-                        </Badge>
                         {template.customNotes && (
                           <p className="text-sm text-gray-600 line-clamp-2 mt-2">
                             {template.customNotes}
