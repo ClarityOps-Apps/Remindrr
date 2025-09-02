@@ -332,7 +332,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               notifySms: reminder.notifySms
             });
             
-            // Create template
+            // Create template with timing information
             await storage.createTemplate({
               userId,
               name: templateName,
@@ -340,7 +340,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
               categories,
               customNotes,
               notifyEmail: reminder.notifyEmail ?? true,
-              notifySms: reminder.notifySms ?? false
+              notifySms: reminder.notifySms ?? false,
+              advancedConfig: {
+                scheduleType: reminder.scheduleType,
+                specificAt: reminder.specificAt,
+                cadenceEveryValue: reminder.cadenceEveryValue,
+                cadenceEveryUnit: reminder.cadenceEveryUnit,
+                cadenceTotalRepeats: reminder.cadenceTotalRepeats
+              }
             });
           } catch (error) {
             console.error('Error creating template:', error);
