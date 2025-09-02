@@ -221,44 +221,6 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 fade-in">
-      {/* Mode Toggle */}
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
-          <div className="flex">
-            <button
-              onClick={() => setMode('fast')}
-              className={`flex-1 p-6 text-center transition-all duration-200 ${
-                mode === 'fast' 
-                  ? 'bg-gradient-to-r from-blue-50 to-green-50 border-b-2 border-primary' 
-                  : 'bg-gray-50 hover:bg-gray-100'
-              }`}
-              data-testid="button-fast-mode"
-            >
-              <Zap className={`w-6 h-6 mx-auto mb-2 ${mode === 'fast' ? 'text-primary' : 'text-gray-400'}`} />
-              <div className={`font-semibold ${mode === 'fast' ? 'text-primary' : 'text-gray-600'}`}>
-                FAST Remindrr™
-              </div>
-              <div className="text-sm text-gray-500 mt-1">Quick & simple</div>
-            </button>
-            <button
-              onClick={() => setMode('advanced')}
-              className={`flex-1 p-6 text-center transition-all duration-200 ${
-                mode === 'advanced' 
-                  ? 'bg-gradient-to-r from-blue-50 to-green-50 border-b-2 border-primary' 
-                  : 'bg-gray-50 hover:bg-gray-100'
-              }`}
-              data-testid="button-advanced-mode"
-            >
-              <Settings className={`w-6 h-6 mx-auto mb-2 ${mode === 'advanced' ? 'text-primary' : 'text-gray-400'}`} />
-              <div className={`font-semibold ${mode === 'advanced' ? 'text-primary' : 'text-gray-600'}`}>
-                ADVANCED Remindrr™
-              </div>
-              <div className="text-sm text-gray-500 mt-1">Full control</div>
-            </button>
-          </div>
-        </CardContent>
-      </Card>
-
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Contact Selection */}
         <Card className="hover-lift">
