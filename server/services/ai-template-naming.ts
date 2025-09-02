@@ -31,7 +31,7 @@ Notification Methods: ${[
 ].filter(Boolean).join(', ')}
 
 Generate a short, clear template name (max 50 characters) that captures the essence of this reminder template. Examples:
-- "Prospect Follow-up (Email)"
+- "Prospect Follow-up"
 - "Birthday Reminders"
 - "Quarterly Check-in"
 - "Client Update + News"
@@ -75,17 +75,11 @@ function generateFallbackName(reminderData: ReminderData): string {
   }
 
   const primaryCategory = reminderData.categories[0];
-  const notificationSuffix = reminderData.notifyEmail && reminderData.notifySms 
-    ? ' (Email + SMS)' 
-    : reminderData.notifySms 
-      ? ' (SMS)' 
-      : ' (Email)';
 
   let baseName = primaryCategory;
   if (reminderData.categories.length > 1) {
     baseName += ` + ${reminderData.categories.length - 1} more`;
   }
 
-  const fullName = baseName + notificationSuffix;
-  return fullName.length > 50 ? fullName.substring(0, 47) + '...' : fullName;
+  return baseName.length > 50 ? baseName.substring(0, 47) + '...' : baseName;
 }
