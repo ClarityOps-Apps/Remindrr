@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import { Mail, MessageSquare, Zap, Settings, Clock, Calendar } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 interface Template {
   id: string;
@@ -25,27 +26,29 @@ interface Template {
   createdAt: string;
 }
 
-// Helper function to format timing information
-const formatTimingInfo = (template: Template) => {
+// Helper function to format timing information for compact display
+const formatCompactTiming = (template: Template) => {
   const config = template.advancedConfig;
-  if (!config) return { time: 'Not specified', date: 'Not specified' };
+  if (!config) return { timeDisplay: '9am PST', dateDisplay: '7 days out' }; // Default fallback
 
-  let time = 'Not specified';
-  let date = 'Not specified';
+  let timeDisplay = '9am PST'; // Default time display
+  let dateDisplay = '7 days out'; // Default date display
 
-  // Format time and date information based on schedule type
+  // Format based on schedule type
   if (config.scheduleType === 'specific' && config.specificAt) {
-    // For specific dates
     const specificDate = new Date(config.specificAt);
-    time = specificDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    date = 'Custom';
+    timeDisplay = specificDate.toLocaleTimeString([], { 
+      hour: 'numeric', 
+      minute: '2-digit',
+      timeZoneName: 'short' 
+    });
+    dateDisplay = 'Custom';
   } else if (config.scheduleType === 'cadence' && config.cadenceEveryValue && config.cadenceEveryUnit) {
-    // For cadence-based (# of days)
-    time = 'Default time';
-    date = `${config.cadenceEveryValue} ${config.cadenceEveryUnit}`;
+    timeDisplay = '9am PST'; // Use default user time
+    dateDisplay = `${config.cadenceEveryValue} ${config.cadenceEveryUnit} out`;
   }
 
-  return { time, date };
+  return { timeDisplay, dateDisplay };
 };
 
 export default function RemindersTemplates() {
@@ -165,190 +168,114 @@ export default function RemindersTemplates() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {templates.map((template) => (
-            <Card key={template.id} className="hover-lift transition-all duration-200">
-              <CardContent className="p-0">
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-0">
-                  {/* Header Section */}
-                  <div className="p-6 bg-gradient-to-r from-blue-50 to-green-50 border-r border-gray-100">
-                    <div className="flex items-start space-x-3">
-                      {template.templateType === 'fast' ? (
-                        <Zap className="w-6 h-6 text-primary mt-1" />
-                      ) : (
-                        <Settings className="w-6 h-6 text-primary mt-1" />
+          {templates.map((template) => {
+            const timing = formatCompactTiming(template);
+            return (
+              <Card key={template.id} className="hover:shadow-sm transition-shadow">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    {/* Left side - Template name */}
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-gray-900">{template.name}</h3>
+                      {template.customNotes && (
+                        <p className="text-sm text-gray-600 mt-1">
+                          Notes: {template.customNotes}
+                        </p>
                       )}
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-sm">{template.name}</h4>
-                        {template.customNotes && (
-                          <p className="text-sm text-gray-600 line-clamp-2 mt-2">
-                            {template.customNotes}
-                          </p>
-                        )}
-                      </div>
                     </div>
-                  </div>
 
-                  {/* Categories Section */}
-                  <div className="p-6 border-r border-gray-100">
-                    <div className="flex items-center space-x-3 mb-3">
-                      <MessageSquare className="w-5 h-5 text-primary" />
-                      <h4 className="font-semibold text-sm">Follow-up reasons</h4>
+                    {/* Center - Badges in horizontal row */}
+                    <div className="flex items-center space-x-2 mx-6">
+                      {/* Category badges */}
+                      {template.categories.slice(0, 3).map((category) => (
+                        <Badge key={category} variant="secondary" className="text-xs bg-gray-100 text-gray-700">
+                          {category}
+                        </Badge>
+                      ))}
+                      {template.categories.length > 3 && (
+                        <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-700">
+                          +{template.categories.length - 3}
+                        </Badge>
+                      )}
+
+                      {/* Notification badge */}
+                      <Badge variant="default" className="text-xs bg-gray-800 text-white">
+                        {template.notifyEmail && template.notifySms ? 'Email / SMS' : 
+                         template.notifyEmail ? 'Email' : 
+                         template.notifySms ? 'SMS' : 'None'}
+                      </Badge>
+
+                      {/* Timing badges */}
+                      <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-700">
+                        {timing.dateDisplay}
+                      </Badge>
+                      <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-700">
+                        {timing.timeDisplay}
+                      </Badge>
                     </div>
-                    {template.categories.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-1">
-                        {template.categories.slice(0, 4).map((category) => (
-                          <div
-                            key={category}
-                            className="p-2 text-xs rounded-md bg-primary/10 text-primary text-center truncate"
-                          >
-                            {category}
-                          </div>
-                        ))}
-                        {template.categories.length > 4 && (
-                          <div className="p-2 text-xs rounded-md bg-gray-100 text-gray-600 text-center">
-                            +{template.categories.length - 4} more
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-gray-500">No categories selected</p>
-                    )}
-                  </div>
 
-                  {/* Timing Section */}
-                  <div className="p-6 border-r border-gray-100">
-                    <div className="space-y-4">
-                      {(() => {
-                        const timing = formatTimingInfo(template);
-                        return (
-                          <>
-                            {/* Remindrr™ Time */}
-                            <div>
-                              <div className="flex items-center space-x-3 mb-2">
-                                <Clock className="w-5 h-5 text-primary" />
-                                <h4 className="font-semibold text-sm">Remindrr™ Time</h4>
-                              </div>
-                              <div className="p-2 text-xs rounded-md bg-primary/10 text-primary text-center">
-                                {timing.time}
-                              </div>
-                            </div>
-
-                            {/* Remindrr™ Date */}
-                            <div>
-                              <div className="flex items-center space-x-3 mb-2">
-                                <Calendar className="w-5 h-5 text-primary" />
-                                <h4 className="font-semibold text-sm">Remindrr™ Date</h4>
-                              </div>
-                              <div className="p-2 text-xs rounded-md bg-primary/10 text-primary text-center">
-                                {timing.date}
-                              </div>
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-
-                  {/* Actions & Notifications Section */}
-                  <div className="p-6">
-                    <div className="space-y-4">
-                      {/* Notifications */}
-                      <div className="flex items-center space-x-3 mb-3">
-                        <Mail className="w-5 h-5 text-primary" />
-                        <h4 className="font-semibold text-sm">Notifications</h4>
-                      </div>
-                      <div className="flex space-x-2 mb-4">
-                        {template.notifyEmail && (
-                          <Badge variant="outline" className="text-xs">Email</Badge>
-                        )}
-                        {template.notifySms && (
-                          <Badge variant="outline" className="text-xs">SMS</Badge>
-                        )}
-                        {!template.notifyEmail && !template.notifySms && (
-                          <span className="text-sm text-gray-500">None selected</span>
-                        )}
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex space-x-2">
-                        <Button 
-                          size="sm" 
-                          onClick={() => handleUseTemplate(template)}
-                          className="flex-1 bg-primary hover:bg-primary/90"
-                        >
-                          Use Template
+                    {/* Right side - Three dot menu */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                          <MoreHorizontal className="h-4 w-4" />
                         </Button>
-                        
-                        <Dialog open={isEditDialogOpen && editingTemplate?.id === template.id} onOpenChange={setIsEditDialogOpen}>
-                          <DialogTrigger asChild>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleEditTemplate(template)}
-                            >
-                              Edit
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>Edit Template Name</DialogTitle>
-                            </DialogHeader>
-                            <div className="space-y-4">
-                              <div>
-                                <Label htmlFor="templateName">Template Name</Label>
-                                <Input
-                                  id="templateName"
-                                  value={editName}
-                                  onChange={(e) => setEditName(e.target.value)}
-                                  placeholder="Enter template name"
-                                />
-                              </div>
-                              <div className="flex justify-end space-x-2">
-                                <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
-                                  Cancel
-                                </Button>
-                                <Button 
-                                  onClick={handleSaveEdit}
-                                  disabled={!editName.trim() || updateTemplateMutation.isPending}
-                                >
-                                  Save Changes
-                                </Button>
-                              </div>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                        
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                              Delete
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete Template</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Are you sure you want to delete "{template.name}"? This action cannot be undone.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => handleDeleteTemplate(template.id)}
-                                className="bg-red-600 hover:bg-red-700"
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => handleEditTemplate(template)}
+                        >
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleUseTemplate(template)}
+                        >
+                          Select
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDeleteTemplate(template.id)}
+                          className="text-red-600 focus:text-red-600"
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CardContent>
+
+                {/* Edit Dialog */}
+                <Dialog open={isEditDialogOpen && editingTemplate?.id === template.id} onOpenChange={setIsEditDialogOpen}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Edit Template Name</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="templateName">Template Name</Label>
+                        <Input
+                          id="templateName"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          placeholder="Enter template name"
+                        />
+                      </div>
+                      <div className="flex justify-end space-x-2">
+                        <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button 
+                          onClick={handleSaveEdit}
+                          disabled={!editName.trim() || updateTemplateMutation.isPending}
+                        >
+                          Save Changes
+                        </Button>
                       </div>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  </DialogContent>
+                </Dialog>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
