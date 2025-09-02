@@ -222,77 +222,110 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
   return (
     <div className="max-w-4xl mx-auto space-y-6 fade-in">
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Contact Selection */}
-        <Card className="hover-lift">
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <User className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-semibold">Choose Contact</h3>
-            </div>
-            
-            <div className="relative">
-              <Input
-                type="text"
-                value={searchTerm}
-                onFocus={() => setShowDropdown(true)}
-                onBlur={() => {
-                  // Delay hiding dropdown to allow contact selection
-                  setTimeout(() => setShowDropdown(false), 200);
-                }}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setShowDropdown(true);
-                  if (!e.target.value) {
-                    setSelectedContact(null);
-                  }
-                }}
-                placeholder="Start typing a contact name..."
-                className="text-lg py-3"
-                data-testid="input-contact-search"
-              />
+        {/* Contact Selection and Notification Preferences */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card className="hover-lift">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3 mb-4">
+                <User className="w-5 h-5 text-primary" />
+                <h3 className="text-lg font-semibold">Choose Contact</h3>
+              </div>
               
-              {/* Contact suggestions */}
-              {showDropdown && !selectedContact && filteredContacts.length > 0 && (
-                <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
-                  {filteredContacts.slice(0, 10).map(contact => (
-                    <button
-                      key={contact.id}
-                      type="button"
-                      onClick={() => {
-                        handleContactSelect(contact);
-                        setShowDropdown(false);
-                      }}
-                      className="w-full text-left p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0"
-                      data-testid={`contact-option-${contact.id}`}
-                    >
-                      <div className="font-medium text-lg">{contact.fullName}</div>
-                      {contact.relationshipNature && (
-                        <div className="text-sm text-gray-500">{contact.relationshipNature}</div>
-                      )}
-                    </button>
-                  ))}
+              <div className="relative">
+                <Input
+                  type="text"
+                  value={searchTerm}
+                  onFocus={() => setShowDropdown(true)}
+                  onBlur={() => {
+                    // Delay hiding dropdown to allow contact selection
+                    setTimeout(() => setShowDropdown(false), 200);
+                  }}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setShowDropdown(true);
+                    if (!e.target.value) {
+                      setSelectedContact(null);
+                    }
+                  }}
+                  placeholder="Start typing a contact name..."
+                  className="text-lg py-3"
+                  data-testid="input-contact-search"
+                />
+                
+                {/* Contact suggestions */}
+                {showDropdown && !selectedContact && filteredContacts.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                    {filteredContacts.slice(0, 10).map(contact => (
+                      <button
+                        key={contact.id}
+                        type="button"
+                        onClick={() => {
+                          handleContactSelect(contact);
+                          setShowDropdown(false);
+                        }}
+                        className="w-full text-left p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0"
+                        data-testid={`contact-option-${contact.id}`}
+                      >
+                        <div className="font-medium text-lg">{contact.fullName}</div>
+                        {contact.relationshipNature && (
+                          <div className="text-sm text-gray-500">{contact.relationshipNature}</div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              
+              {/* Selected contact preview */}
+              {selectedContact && (
+                <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg flex items-center space-x-3">
+                  <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                    <span className="text-primary font-semibold text-lg">
+                      {selectedContact.fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-lg" data-testid="selected-contact-name">{selectedContact.fullName}</p>
+                    <p className="text-sm text-gray-600">
+                      {selectedContact.relationshipNature || 'Contact'}
+                    </p>
+                  </div>
                 </div>
               )}
-            </div>
-            
-            {/* Selected contact preview */}
-            {selectedContact && (
-              <div className="mt-4 p-4 bg-gradient-to-r from-blue-50 to-green-50 rounded-lg flex items-center space-x-3">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                  <span className="text-primary font-semibold text-lg">
-                    {selectedContact.fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
-                  </span>
-                </div>
-                <div>
-                  <p className="font-semibold text-lg" data-testid="selected-contact-name">{selectedContact.fullName}</p>
-                  <p className="text-sm text-gray-600">
-                    {selectedContact.relationshipNature || 'Contact'}
-                  </p>
-                </div>
+            </CardContent>
+          </Card>
+
+          <Card className="hover-lift">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-3 mb-4">
+                <Mail className="w-5 h-5 text-primary" />
+                <h3 className="text-lg font-semibold">How to notify you</h3>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              
+              <div className="flex space-x-6 ml-6">
+                <label className="flex items-center space-x-3 cursor-pointer">
+                  <Checkbox
+                    id="notifyEmail"
+                    checked={notifyEmail}
+                    onCheckedChange={(checked) => setNotifyEmail(checked === true)}
+                    data-testid="checkbox-notify-email"
+                  />
+                  <span className="font-medium text-sm">Email</span>
+                </label>
+                
+                <label className="flex items-center space-x-3 cursor-pointer">
+                  <Checkbox
+                    id="notifySms"
+                    checked={notifySms}
+                    onCheckedChange={(checked) => setNotifySms(checked === true)}
+                    data-testid="checkbox-notify-sms"
+                  />
+                  <span className="font-medium text-sm">SMS</span>
+                </label>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Scheduling */}
         <Card className="hover-lift">
@@ -449,37 +482,6 @@ export default function FastReminderForm({ reminder, template, contacts, onSubmi
           </CardContent>
         </Card>
 
-        {/* Notification Preferences */}
-        <Card className="hover-lift">
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <Mail className="w-5 h-5 text-primary" />
-              <h3 className="text-lg font-semibold">How to notify you</h3>
-            </div>
-            
-            <div className="flex space-x-6 ml-6">
-              <label className="flex items-center space-x-3 cursor-pointer">
-                <Checkbox
-                  id="notifyEmail"
-                  checked={notifyEmail}
-                  onCheckedChange={(checked) => setNotifyEmail(checked === true)}
-                  data-testid="checkbox-notify-email"
-                />
-                <span className="font-medium text-sm">Email</span>
-              </label>
-              
-              <label className="flex items-center space-x-3 cursor-pointer">
-                <Checkbox
-                  id="notifySms"
-                  checked={notifySms}
-                  onCheckedChange={(checked) => setNotifySms(checked === true)}
-                  data-testid="checkbox-notify-sms"
-                />
-                <span className="font-medium text-sm">SMS</span>
-              </label>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Save as Template Option - Only show when creating new reminders */}
         {!reminder && (
