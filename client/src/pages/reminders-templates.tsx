@@ -81,10 +81,7 @@ export default function RemindersTemplates() {
 
   const updateTemplateMutation = useMutation({
     mutationFn: async (data: { id: string; name: string }) => {
-      return apiRequest(`/api/templates/${data.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ name: data.name }),
-      });
+      return apiRequest("PATCH", `/api/templates/${data.id}`, { name: data.name });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/templates"] });
