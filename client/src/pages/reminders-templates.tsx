@@ -56,6 +56,7 @@ export default function RemindersTemplates() {
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editName, setEditName] = useState('');
+  const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
   const { data: templates, isLoading } = useQuery<Template[]>({
@@ -121,6 +122,22 @@ export default function RemindersTemplates() {
     deleteTemplateMutation.mutate(id);
   };
 
+  const toggleNotesExpansion = (templateId: string) => {
+    setExpandedNotes(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(templateId)) {
+        newSet.delete(templateId);
+      } else {
+        newSet.add(templateId);
+      }
+      return newSet;
+    });
+  };
+
+  const isNotesExpanded = (templateId: string) => expandedNotes.has(templateId);
+
+  const shouldTruncateNotes = (notes: string) => notes && notes.length > 100;
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -175,9 +192,42 @@ export default function RemindersTemplates() {
                     <div className="flex-1">
                       <h3 className="text-lg font-semibold text-gray-900">{template.name}</h3>
                       {template.customNotes && (
-                        <p className="text-sm text-gray-600 mt-1">
-                          Notes: {template.customNotes}
-                        </p>
+                        <div className="mt-1">
+                          <div className="text-sm text-gray-600">
+                            <span className="font-medium">Notes:</span>
+                            <span className="ml-1">
+                              {shouldTruncateNotes(template.customNotes) && !isNotesExpanded(template.id) ? (
+                                <>
+                                  {template.customNotes.substring(0, 100)}...
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleNotesExpansion(template.id);
+                                    }}
+                                    className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                  >
+                                    show more
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  {template.customNotes}
+                                  {shouldTruncateNotes(template.customNotes) && isNotesExpanded(template.id) && (
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleNotesExpansion(template.id);
+                                      }}
+                                      className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                    >
+                                      show less
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </span>
+                          </div>
+                        </div>
                       )}
                     </div>
 
