@@ -42,6 +42,7 @@ interface ReminderFormData {
 export default function RemindersActive() {
   const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [expandedReasons, setExpandedReasons] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
   const { data: activeReminders, isLoading: activeLoading } = useQuery<Reminder[]>({
@@ -184,6 +185,22 @@ export default function RemindersActive() {
     }
   };
 
+  const toggleReasonExpansion = (reminderId: string) => {
+    setExpandedReasons(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(reminderId)) {
+        newSet.delete(reminderId);
+      } else {
+        newSet.add(reminderId);
+      }
+      return newSet;
+    });
+  };
+
+  const isReasonExpanded = (reminderId: string) => expandedReasons.has(reminderId);
+
+  const shouldTruncateReason = (reason: string) => reason && reason.length > 100;
+
   if (activeLoading || pausedLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -232,7 +249,39 @@ export default function RemindersActive() {
                       </div>
                       
                       {reminder.reasonOverride && (
-                        <p className="text-muted-foreground mb-2">{reminder.reasonOverride}</p>
+                        <div className="mb-2">
+                          <div className="text-muted-foreground">
+                            {shouldTruncateReason(reminder.reasonOverride) && !isReasonExpanded(reminder.id) ? (
+                              <>
+                                {reminder.reasonOverride.substring(0, 100)}...
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleReasonExpansion(reminder.id);
+                                  }}
+                                  className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                >
+                                  show more
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                {reminder.reasonOverride}
+                                {shouldTruncateReason(reminder.reasonOverride) && isReasonExpanded(reminder.id) && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleReasonExpansion(reminder.id);
+                                    }}
+                                    className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                  >
+                                    show less
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
                       )}
                       
                       <div className="flex items-center space-x-4 text-sm text-muted-foreground">
@@ -344,7 +393,39 @@ export default function RemindersActive() {
                       </div>
                       
                       {reminder.reasonOverride && (
-                        <p className="text-muted-foreground mb-2">{reminder.reasonOverride}</p>
+                        <div className="mb-2">
+                          <div className="text-muted-foreground">
+                            {shouldTruncateReason(reminder.reasonOverride) && !isReasonExpanded(reminder.id) ? (
+                              <>
+                                {reminder.reasonOverride.substring(0, 100)}...
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleReasonExpansion(reminder.id);
+                                  }}
+                                  className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                >
+                                  show more
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                {reminder.reasonOverride}
+                                {shouldTruncateReason(reminder.reasonOverride) && isReasonExpanded(reminder.id) && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleReasonExpansion(reminder.id);
+                                    }}
+                                    className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                  >
+                                    show less
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
                       )}
                     </div>
                     
@@ -406,7 +487,39 @@ export default function RemindersActive() {
                       </div>
                       
                       {reminder.reasonOverride && (
-                        <p className="text-muted-foreground mb-2">{reminder.reasonOverride}</p>
+                        <div className="mb-2">
+                          <div className="text-muted-foreground">
+                            {shouldTruncateReason(reminder.reasonOverride) && !isReasonExpanded(reminder.id) ? (
+                              <>
+                                {reminder.reasonOverride.substring(0, 100)}...
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleReasonExpansion(reminder.id);
+                                  }}
+                                  className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                >
+                                  show more
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                {reminder.reasonOverride}
+                                {shouldTruncateReason(reminder.reasonOverride) && isReasonExpanded(reminder.id) && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleReasonExpansion(reminder.id);
+                                    }}
+                                    className="ml-1 text-blue-600 hover:text-blue-800 font-medium focus:outline-none"
+                                  >
+                                    show less
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
                       )}
                       
                       <div className="text-sm text-muted-foreground">
