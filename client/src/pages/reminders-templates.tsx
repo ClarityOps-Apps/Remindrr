@@ -196,7 +196,7 @@ export default function RemindersTemplates() {
                       )}
 
                       {/* Notification badge */}
-                      <Badge variant="default" className="text-xs bg-gray-800 text-white">
+                      <Badge variant="secondary" className="text-xs bg-gray-100 text-gray-700">
                         {template.notifyEmail && template.notifySms ? 'Email / SMS' : 
                          template.notifyEmail ? 'Email' : 
                          template.notifySms ? 'SMS' : 'None'}
