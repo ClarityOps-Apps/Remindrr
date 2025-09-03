@@ -286,14 +286,14 @@ export default function RemindersActive() {
                       
                       <div className="flex items-center space-x-4 text-sm text-muted-foreground">
                         {reminder.nextOccurrence && settings && (
-                          <span>Next: {(() => {
+                          <span>Next scheduled Remindrr™: {(() => {
                             try {
-                              if (!reminder.nextOccurrence) return 'No date';
+                              if (!reminder.nextOccurrence) return 'None';
                               const date = new Date(reminder.nextOccurrence);
-                              if (isNaN(date.getTime())) return 'Invalid date';
+                              if (isNaN(date.getTime())) return 'None';
                               return formatInTimeZone(date, settings.timezone || 'America/Los_Angeles', "MMM d, yyyy 'at' h:mm a");
                             } catch (error) {
-                              return 'Invalid date';
+                              return 'None';
                             }
                           })()}</span>
                         )}
