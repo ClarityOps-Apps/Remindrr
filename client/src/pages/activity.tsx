@@ -48,22 +48,7 @@ export default function Activity() {
   }, [isAuthenticated, isLoading, toast]);
 
   const { data: interactions, isLoading: interactionsLoading } = useQuery<Interaction[]>({
-    queryKey: ["/api/interactions", { limit: 100 }],
-    queryFn: async ({ queryKey }) => {
-      const [url, params] = queryKey as [string, { limit: number }];
-      const searchParams = new URLSearchParams();
-      searchParams.append('limit', params.limit.toString());
-      
-      const response = await fetch(`${url}?${searchParams.toString()}`, {
-        credentials: "include",
-      });
-      
-      if (!response.ok) {
-        throw new Error(`${response.status}: ${await response.text()}`);
-      }
-      
-      return await response.json();
-    },
+    queryKey: ["/api/interactions"],
     retry: false,
   });
 
