@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest } from "@/lib/queryClient";
 
 interface DashboardStats {
   totalContacts: number;
@@ -38,10 +40,18 @@ interface RecentInteraction {
   };
 }
 
+interface AISuggestions {
+  whyNow: string;
+  topics: string[];
+  draftMessage: string;
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const [selectedReminder, setSelectedReminder] = useState<UpcomingReminder | null>(null);
+  const [isDraftModalOpen, setIsDraftModalOpen] = useState(false);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -72,6 +82,42 @@ export default function Dashboard() {
     queryKey: ["/api/interactions?limit=5"],
     retry: false,
   });
+
+  const generateSuggestionsMutation = useMutation({
+    mutationFn: async (contactId: string) => {
+      const response = await apiRequest('POST', '/api/ai/suggestions', { contactId });
+      return response.json() as Promise<AISuggestions>;
+    },
+    onSuccess: () => {
+      setIsDraftModalOpen(true);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: "Failed to generate draft message. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleGetDraft = (reminder: UpcomingReminder) => {
+    setSelectedReminder(reminder);
+    generateSuggestionsMutation.mutate(reminder.contact.id);
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied!",
+      description: "Draft message copied to clipboard",
+    });
+  };
+
+  const closeDraftModal = () => {
+    setIsDraftModalOpen(false);
+    setSelectedReminder(null);
+    generateSuggestionsMutation.reset();
+  };
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -249,8 +295,21 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <div className="flex space-x-2">
-                    <Button size="sm" variant="default" data-testid={`button-get-draft-${reminder.id}`}>
-                      Get Draft
+                    <Button 
+                      size="sm" 
+                      variant="default" 
+                      onClick={() => handleGetDraft(reminder)}
+                      disabled={generateSuggestionsMutation.isPending}
+                      data-testid={`button-get-draft-${reminder.id}`}
+                    >
+                      {generateSuggestionsMutation.isPending && selectedReminder?.id === reminder.id ? (
+                        <>
+                          <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1"></div>
+                          Generating...
+                        </>
+                      ) : (
+                        'Get Draft'
+                      )}
                     </Button>
                     <Button size="sm" variant="outline" data-testid={`button-mark-done-${reminder.id}`}>
                       Mark Done
@@ -309,6 +368,68 @@ export default function Dashboard() {
           )}
         </CardContent>
       </Card>
+
+      {/* Draft Modal */}
+      <Dialog open={isDraftModalOpen} onOpenChange={closeDraftModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center space-x-2">
+              <i className="fas fa-magic text-blue-600"></i>
+              <span>AI Draft for {selectedReminder?.contact.fullName}</span>
+            </DialogTitle>
+          </DialogHeader>
+          
+          {generateSuggestionsMutation.isPending ? (
+            <div className="flex items-center justify-center py-8">
+              <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mr-3"></div>
+              <span>Generating your draft message...</span>
+            </div>
+          ) : generateSuggestionsMutation.data ? (
+            <div className="space-y-4">
+              {/* Why Now */}
+              <div>
+                <h4 className="font-medium text-sm text-muted-foreground mb-2">Why reach out now?</h4>
+                <p className="text-sm bg-blue-50 dark:bg-blue-950 p-3 rounded-lg">
+                  {generateSuggestionsMutation.data.whyNow}
+                </p>
+              </div>
+
+              {/* Topics */}
+              <div>
+                <h4 className="font-medium text-sm text-muted-foreground mb-2">Conversation topics</h4>
+                <div className="space-y-2">
+                  {generateSuggestionsMutation.data.topics.map((topic: string, index: number) => (
+                    <div key={index} className="text-sm bg-gray-50 dark:bg-gray-900 p-2 rounded">
+                      • {topic}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Draft Message */}
+              <div>
+                <h4 className="font-medium text-sm text-muted-foreground mb-2">Draft message</h4>
+                <div className="bg-green-50 dark:bg-green-950 p-3 rounded-lg">
+                  <p className="text-sm mb-3">{generateSuggestionsMutation.data.draftMessage}</p>
+                  <Button 
+                    size="sm" 
+                    onClick={() => copyToClipboard(generateSuggestionsMutation.data!.draftMessage)}
+                    data-testid="button-copy-draft"
+                  >
+                    <i className="fas fa-copy mr-1"></i>
+                    Copy Draft
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <i className="fas fa-exclamation-triangle text-2xl mb-2"></i>
+              <p>Failed to generate draft. Please try again.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
