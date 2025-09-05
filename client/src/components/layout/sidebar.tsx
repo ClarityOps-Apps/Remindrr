@@ -67,6 +67,11 @@ export default function Sidebar() {
             const isActive = item.href ? (location === item.href || (item.href === "/dashboard" && (location === "/" || location === "/dashboard"))) : false;
             const isExpanded = isItemExpanded(item.name);
             
+            // Debug logging
+            if (item.name === "Activity") {
+              console.log(`🐛 Activity Debug: location="${location}", item.href="${item.href}", isActive=${isActive}`);
+            }
+            
             return (
               <li key={item.name}>
                 {item.isExpandable ? (
