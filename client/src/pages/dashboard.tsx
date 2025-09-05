@@ -221,7 +221,7 @@ export default function Dashboard() {
             <Button 
               variant="outline" 
               className="flex items-center justify-center p-4 h-auto"
-              onClick={() => setLocation('/reminders')}
+              onClick={() => setLocation('/reminders/create')}
               data-testid="button-create-reminder"
             >
               <i className="fas fa-bell-plus text-primary mr-3"></i>
