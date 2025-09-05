@@ -21,6 +21,7 @@ interface Contact {
 interface Reminder {
   id: string;
   contact: Contact;
+  scheduleType: 'specific' | 'cadence';
   reasonOverride?: string;
   specificAt?: string;
   cadenceOverride?: string;
@@ -47,22 +48,27 @@ export default function RemindersActive() {
 
   const { data: activeReminders, isLoading: activeLoading } = useQuery<Reminder[]>({
     queryKey: ["/api/reminders?status=active"],
+    staleTime: 30000, // Cache for 30 seconds
   });
 
   const { data: pausedReminders, isLoading: pausedLoading } = useQuery<Reminder[]>({
     queryKey: ["/api/reminders?status=paused"],
+    staleTime: 30000, // Cache for 30 seconds
   });
 
   const { data: archivedReminders, isLoading: archivedLoading } = useQuery<Reminder[]>({
     queryKey: ["/api/reminders?status=archived"],
+    staleTime: 60000, // Cache archived for 1 minute (less frequently accessed)
   });
 
   const { data: contacts } = useQuery<Contact[]>({
     queryKey: ["/api/contacts"],
+    staleTime: 300000, // Cache contacts for 5 minutes (rarely change)
   });
 
   const { data: settings } = useQuery<{ timezone: string }>({
     queryKey: ["/api/settings"],
+    staleTime: 600000, // Cache settings for 10 minutes (rarely change)
   });
 
   const updateReminderMutation = useMutation({
@@ -201,10 +207,38 @@ export default function RemindersActive() {
 
   const shouldTruncateReason = (reason: string) => reason && reason.length > 100;
 
+  // Show skeleton loading for better perceived performance
   if (activeLoading || pausedLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-lg text-muted-foreground">Loading your reminders...</div>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="h-8 bg-muted animate-pulse rounded w-48"></div>
+          <div className="h-10 bg-muted animate-pulse rounded w-32"></div>
+        </div>
+        <div className="flex space-x-1 bg-muted rounded-lg p-1">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-8 bg-background animate-pulse rounded flex-1"></div>
+          ))}
+        </div>
+        <div className="space-y-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="border rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-muted animate-pulse rounded-full"></div>
+                  <div className="space-y-2">
+                    <div className="h-5 bg-muted animate-pulse rounded w-32"></div>
+                    <div className="h-4 bg-muted animate-pulse rounded w-48"></div>
+                  </div>
+                </div>
+                <div className="flex space-x-2">
+                  <div className="h-8 w-16 bg-muted animate-pulse rounded"></div>
+                  <div className="h-8 w-16 bg-muted animate-pulse rounded"></div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
