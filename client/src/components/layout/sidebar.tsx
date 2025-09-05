@@ -67,11 +67,6 @@ export default function Sidebar() {
             const isActive = item.href ? (location === item.href || (item.href === "/dashboard" && (location === "/" || location === "/dashboard"))) : false;
             const isExpanded = isItemExpanded(item.name);
             
-            // Debug logging
-            if (item.name === "Activity") {
-              console.log(`🐛 Activity Debug: location="${location}", item.href="${item.href}", isActive=${isActive}`);
-            }
-            
             return (
               <li key={item.name}>
                 {item.isExpandable ? (
@@ -120,7 +115,7 @@ export default function Sidebar() {
                     onClick={() => setLocation(item.href!)}
                     className={`w-full flex items-center p-3 rounded-lg transition-colors text-left ${
                       isActive
-                        ? "bg-primary/20 text-foreground font-medium"
+                        ? "bg-primary text-primary-foreground font-medium"
                         : "hover:bg-muted"
                     }`}
                     data-testid={`nav-${item.name.toLowerCase()}`}
