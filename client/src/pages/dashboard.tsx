@@ -225,7 +225,7 @@ export default function Dashboard() {
               data-testid="button-create-reminder"
             >
               <i className="fas fa-plus text-primary mr-3"></i>
-              <span>Create Reminder</span>
+              <span>Create New Remindrr™</span>
             </Button>
             <Button 
               variant="outline" 
