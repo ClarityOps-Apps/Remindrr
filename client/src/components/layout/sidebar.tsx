@@ -64,11 +64,7 @@ export default function Sidebar() {
       <nav className="flex-1 px-4" data-testid="sidebar-navigation">
         <ul className="space-y-2">
           {navigation.map((item) => {
-            const isActive = item.href ? (
-              location === item.href || 
-              (item.href === "/dashboard" && (location === "/" || location === "/dashboard")) ||
-              (item.href !== "/dashboard" && location.startsWith(item.href))
-            ) : false;
+            const isActive = item.href ? (location === item.href || (item.href === "/dashboard" && (location === "/" || location === "/dashboard"))) : false;
             const isExpanded = isItemExpanded(item.name);
             
             return (
