@@ -224,7 +224,7 @@ export default function Dashboard() {
               onClick={() => setLocation('/reminders/create')}
               data-testid="button-create-reminder"
             >
-              <i className="fas fa-bell-plus text-primary mr-3"></i>
+              <i className="fas fa-plus text-primary mr-3"></i>
               <span>Create Reminder</span>
             </Button>
             <Button 
