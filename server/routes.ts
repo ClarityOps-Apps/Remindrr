@@ -386,7 +386,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/reminders/:id", verifyFirebaseToken, async (req: any, res) => {
     try {
       const userId = req.user.uid;
-      const updates = req.body;
+      const updates = { ...req.body };
+      
+      // Convert all potential timestamp fields to Date objects
+      ['specificAt', 'createdAt', 'updatedAt'].forEach(field => {
+        if (updates[field] && typeof updates[field] === 'string') {
+          updates[field] = new Date(updates[field]);
+        }
+      });
       
       const reminder = await storage.updateReminder(req.params.id, userId, updates);
       
