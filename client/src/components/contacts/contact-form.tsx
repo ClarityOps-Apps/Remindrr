@@ -65,15 +65,15 @@ export default function ContactForm({ contact, onSubmit, onCancel, isLoading }: 
       .map(tag => tag.trim())
       .filter(tag => tag.length > 0);
 
-    const submitData = {
+    const submitData: any = {
       ...formData,
       tags,
       birthday: formData.birthday || undefined,
     };
 
-    // Remove empty strings
+    // Remove empty strings but preserve notes (so they can be cleared)
     Object.keys(submitData).forEach(key => {
-      if (submitData[key] === "") {
+      if (submitData[key] === "" && key !== "notes") {
         delete submitData[key];
       }
     });

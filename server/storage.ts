@@ -766,6 +766,10 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(reminders.userId, users.id))
       .where(eq(reminders.id, reminderId));
 
+    if (!result) {
+      throw new Error(`Reminder with ID ${reminderId} not found`);
+    }
+
     return result;
   }
 }
