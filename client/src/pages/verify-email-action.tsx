@@ -7,7 +7,7 @@ import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { useLocation } from 'wouter';
 
 export default function VerifyEmailAction() {
-  const { handleEmailVerification, isAuthenticated } = useAuth();
+  const { handleEmailVerification, isAuthenticated, logout } = useAuth();
   const [isVerifying, setIsVerifying] = useState(true);
   const [verificationResult, setVerificationResult] = useState<{
     success: boolean;
@@ -62,8 +62,8 @@ export default function VerifyEmailAction() {
     }
   };
 
-  const handleGoToLogin = () => {
-    setLocation('/auth');
+  const handleGoToLogin = async () => {
+    await logout();
   };
 
   return (
