@@ -7,7 +7,7 @@ import { Mail, CheckCircle, RefreshCw } from 'lucide-react';
 import { useLocation } from 'wouter';
 
 export default function VerifyEmail() {
-  const { user, isEmailVerified, resendVerificationEmail, checkEmailVerification } = useAuth();
+  const { user, isEmailVerified, resendVerificationEmail, checkEmailVerification, logout } = useAuth();
   const [isResending, setIsResending] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -127,7 +127,7 @@ export default function VerifyEmail() {
           <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button
               variant="ghost"
-              onClick={() => setLocation('/auth')}
+              onClick={logout}
               className="w-full text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
               data-testid="link-back-to-auth"
             >
