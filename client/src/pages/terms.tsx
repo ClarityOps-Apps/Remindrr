@@ -1,6 +1,28 @@
+import { Link } from "wouter";
+
 export default function Terms() {
   return (
     <div className="min-h-screen bg-background">
+      {/* Navigation Header */}
+      <nav className="bg-white border-b border-gray-200">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+          <Link 
+            href="/"
+            className="text-2xl font-bold text-primary hover:text-primary/80 transition-colors"
+            data-testid="link-home"
+          >
+            Remindrr™
+          </Link>
+          <Link 
+            href="/"
+            className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+            data-testid="link-back-home"
+          >
+            ← Back to Home
+          </Link>
+        </div>
+      </nav>
+      
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="bg-white rounded-lg shadow-sm border p-8">
           <h1 className="text-3xl font-bold text-primary mb-8">Terms of Service</h1>
