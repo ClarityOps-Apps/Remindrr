@@ -159,7 +159,7 @@ export async function sendSmsReminder(
   console.log(`📞 Formatting phone: ${userPhone} → ${formattedPhone}`);
 
   const firstName = contact.fullName.split(' ')[0];
-  const message = `Friendly Remindrr™:\n\nReminder: reach out to ${firstName}. Idea: ${suggestions.topics[0]}. ${shortLink || 'Check Remindrr for details.'}`;
+  const message = `Friendly Remindrr™:\n\nReach out to ${firstName}. Idea: ${suggestions.topics[0]}. ${shortLink || 'Check Remindrr for details.'}`;
 
   try {
     // Use Brevo SMS API via fetch
