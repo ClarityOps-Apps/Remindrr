@@ -122,6 +122,25 @@ View more details: ${shortLink || 'ReachBack Dashboard'}
   }
 }
 
+// Helper function to format phone number to E.164 format
+function formatPhoneForBrevo(phoneNumber: string): string {
+  // Remove all non-digit characters except the leading +
+  let cleaned = phoneNumber.replace(/[^\d+]/g, '');
+  
+  // Ensure it starts with +
+  if (!cleaned.startsWith('+')) {
+    // If it starts with 00, replace with +
+    if (cleaned.startsWith('00')) {
+      cleaned = '+' + cleaned.substring(2);
+    } else {
+      // Assume US number if no country code
+      cleaned = '+1' + cleaned;
+    }
+  }
+  
+  return cleaned;
+}
+
 export async function sendSmsReminder(
   user: User,
   contact: Contact,
@@ -134,6 +153,10 @@ export async function sendSmsReminder(
   if (!userPhone) {
     return { success: false, error: "User phone number not configured" };
   }
+
+  // Format phone number for Brevo (clean E.164 format)
+  const formattedPhone = formatPhoneForBrevo(userPhone);
+  console.log(`📞 Formatting phone: ${userPhone} → ${formattedPhone}`);
 
   const firstName = contact.fullName.split(' ')[0];
   const message = `Reminder: reach out to ${firstName}. Idea: ${suggestions.topics[0]}. ${shortLink || 'Check Remindrr for details.'}`;
@@ -149,7 +172,7 @@ export async function sendSmsReminder(
       },
       body: JSON.stringify({
         sender: "Remindrr",
-        recipient: userPhone,
+        recipient: formattedPhone,
         content: message,
         type: "marketing"
       })
