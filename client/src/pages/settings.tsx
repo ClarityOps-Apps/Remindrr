@@ -19,6 +19,9 @@ interface UserSettings {
   defaultReminderHour: number;
   aiTone: 'friendly' | 'professional';
   aiLength: 'short' | 'medium';
+  firstName?: string;
+  lastName?: string;
+  phoneNumber?: string;
 }
 
 interface User {

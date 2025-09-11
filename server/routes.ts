@@ -575,6 +575,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         defaultReminderHour: user.defaultReminderHour,
         aiTone: user.aiTone,
         aiLength: user.aiLength,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phoneNumber: user.phoneNumber,
       };
       
       res.json(settings);
@@ -592,7 +595,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Validate allowed settings fields
       const allowedFields = [
         'timezone', 'defaultNotifyEmail', 'defaultNotifySms', 
-        'defaultReminderHour', 'aiTone', 'aiLength'
+        'defaultReminderHour', 'aiTone', 'aiLength',
+        'firstName', 'lastName', 'phoneNumber'
       ];
       
       const filteredUpdates = Object.keys(updates)
