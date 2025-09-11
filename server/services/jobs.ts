@@ -257,7 +257,7 @@ async function handleSendNotification(data: SendNotificationJobData) {
     });
     
     // Create short link (placeholder implementation)
-    const shortLink = `${process.env.BASE_URL || 'https://reachback.app'}/contact/${contact.id}`;
+    const shortLink = `${process.env.BASE_URL || 'https://remindrr.clarityops.co'}/contact/${contact.id}`;
     
     const deliveryPromises = [];
     
