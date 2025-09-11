@@ -49,6 +49,8 @@ export const users = pgTable("users", {
   defaultNotifyEmail: boolean("default_notify_email").default(true),
   defaultNotifySms: boolean("default_notify_sms").default(false),
   defaultReminderHour: integer("default_reminder_hour").default(9),
+  quietHoursStart: varchar("quiet_hours_start").default("21:00"),
+  quietHoursEnd: varchar("quiet_hours_end").default("07:00"),
   aiTone: aiToneEnum("ai_tone").default("friendly"),
   aiLength: aiLengthEnum("ai_length").default("short"),
   smsConsentGiven: boolean("sms_consent_given").default(false),

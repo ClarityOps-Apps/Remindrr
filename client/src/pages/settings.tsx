@@ -17,6 +17,8 @@ interface UserSettings {
   defaultNotifyEmail: boolean;
   defaultNotifySms: boolean;
   defaultReminderHour: number;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
   aiTone: 'friendly' | 'professional';
   aiLength: 'short' | 'medium';
   firstName?: string;
@@ -33,8 +35,6 @@ interface User {
 }
 
 export default function Settings() {
-  const [quietStart, setQuietStart] = useState("21:00");
-  const [quietEnd, setQuietEnd] = useState("07:00");
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
   const { startTour } = useOnboarding();
@@ -58,6 +58,10 @@ export default function Settings() {
     queryKey: ["/api/settings"],
     retry: false,
   });
+
+  // Quiet hours state derived from settings
+  const quietStart = settings?.quietHoursStart || "21:00";
+  const quietEnd = settings?.quietHoursEnd || "07:00";
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (settingsData: Partial<UserSettings>) => {
@@ -405,7 +409,7 @@ export default function Settings() {
                     id="quietStart"
                     type="time"
                     value={quietStart}
-                    onChange={(e) => setQuietStart(e.target.value)}
+                    onChange={(e) => settings && queryClient.setQueryData(["/api/settings"], { ...settings, quietHoursStart: e.target.value })}
                     data-testid="input-quiet-start"
                   />
                 </div>
@@ -415,7 +419,7 @@ export default function Settings() {
                     id="quietEnd"
                     type="time"
                     value={quietEnd}
-                    onChange={(e) => setQuietEnd(e.target.value)}
+                    onChange={(e) => settings && queryClient.setQueryData(["/api/settings"], { ...settings, quietHoursEnd: e.target.value })}
                     data-testid="input-quiet-end"
                   />
                 </div>
