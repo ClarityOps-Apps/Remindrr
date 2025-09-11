@@ -682,7 +682,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Test SMS if user has SMS notifications enabled  
       if (user.defaultNotifySms) {
         console.log('Attempting to send test SMS - user has SMS enabled');
-        results.sms = await sendSmsReminder(user, testContact, testOccurrence, testSuggestions);
+        const testShortLink = `${process.env.BASE_URL || 'https://reachback.app'}/contact/${testContact.id}`;
+        results.sms = await sendSmsReminder(user, testContact, testOccurrence, testSuggestions, testShortLink);
       }
       
       console.log('Test notification results:', results);
