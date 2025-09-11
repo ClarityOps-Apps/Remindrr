@@ -27,7 +27,10 @@ export function useOnboarding() {
   });
 
   const setTourOpen = (open: boolean) => {
-    queryClient.setQueryData(['tour-open'], open);
+    // Defer the query cache update to avoid React render warnings
+    queueMicrotask(() => {
+      queryClient.setQueryData(['tour-open'], open);
+    });
   };
 
   // Mutation to update onboarding state
@@ -43,7 +46,7 @@ export function useOnboarding() {
   // Check if user should see the tour on first visit
   useEffect(() => {
     if (onboardingState && !onboardingState.hasCompletedTour && !isTourOpen) {
-      // Add a small delay to let the page load first
+      // Add a small delay to let the page load first, and defer to next event loop to avoid React warning
       const timer = setTimeout(() => {
         setTourOpen(true);
       }, 1000);
