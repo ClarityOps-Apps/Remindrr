@@ -592,8 +592,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.uid;
       const updates = req.body;
       
-      console.log("🔧 Settings update request:", { userId, updates });
-      
       // Validate allowed settings fields
       const allowedFields = [
         'timezone', 'defaultNotifyEmail', 'defaultNotifySms', 
@@ -608,11 +606,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return obj;
         }, {} as any);
       
-      console.log("🔧 Filtered updates:", filteredUpdates);
-      
       const user = await storage.updateUserSettings(userId, filteredUpdates);
-      
-      console.log("🔧 Updated user:", { firstName: user.firstName, lastName: user.lastName });
       
       res.json(user);
     } catch (error) {
