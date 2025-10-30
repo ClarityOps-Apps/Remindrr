@@ -1,0 +1,153 @@
+diff --git a/DEV/MD_FILES/FEATURES/CONTENT_SCOUT_SOW.md b/DEV/MD_FILES/FEATURES/CONTENT_SCOUT_SOW.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..fdcd829e6b055b417f68938d9b53d7cedce83aef
+--- /dev/null
++++ b/DEV/MD_FILES/FEATURES/CONTENT_SCOUT_SOW.md
+@@ -0,0 +1,147 @@
++# ✅ FIXED: Content Scout SOW with Integrated Prompt Corrections
++
++## 🧰 PHASE 0 — Setup & Schema Initialization (Updated)
++
++### 📄 Deliverables
++- Git project scaffold
++- Supabase schema (with full table coverage)
++- README and .env structure
++
++### 🔧 Prompt 1: Project Initialization (Updated)
++
++I’m building an AI-powered content outreach system called “Content Scout” using:
++- Supabase for data
++- WeWeb for UI
++- Make.com for automation
++- OpenAI for content/message agents
++
++Please:
++1. Initialize a Git-based project folder with sensible structure
++2. Create a .gitignore and .env.template file
++3. Write a README that includes setup, .env instructions, and deployment overview
++4. Define the following Supabase schema:
++
++**Table: Prospects**
++- id (UUID, PK)
++- name
++- company
++- domain
++- linkedin_url
++- website
++- source (enum: ‘Sheet’ | ‘Manual’)
++- created_at
++
++**Table: ContentSuggestions**
++- id
++- prospect_id (FK to Prospects)
++- title
++- url
++- summary
++- relevance_score
++- source_date
++- created_at
++
++**Table: EvaluatedContent**
++- id
++- prospect_id (FK)
++- content_id (FK to ContentSuggestions)
++- insight_summary
++- strategic_value_explanation
++- generosity_score (1–5)
++- ready_for_messaging (boolean)
++- created_at
++
++**Table: MessageDrafts**
++- id
++- evaluated_content_id (FK)
++- prospect_id (FK)
++- email_draft
++- sms_draft
++- subject_line_1
++- subject_line_2
++- subject_line_3
++- status (enum: ‘draft’ | ‘approved’ | ‘rejected’)
++- created_at
++
++**Table: EngagementLogs**
++- id
++- message_id (FK)
++- prospect_id (FK)
++- opened (boolean)
++- clicked (boolean)
++- replied (boolean)
++- engagement_score (0–100)
++- notes
++- created_at
++
++Please confirm this schema and identify any missing keys, joins, or indexes before proceeding.
++
++✅ Fixes:
++- 🛠️ Added EvaluatedContent table (Fix 1)
++- 🛠️ Added status field to MessageDrafts (Fix 2)
++
++---
++
++## 📥 PHASE 1 — Prospect Intake (Updated)
++
++### 📊 Prompt 2: Google Sheets Sync (Updated for Deduplication)
++
++Create a Make.com scenario that syncs new rows from a Google Sheet to the Prospects table in Supabase.
++
++Each row contains: name, company, domain, linkedin_url, website
++
++Deduplication Criteria: Treat a prospect as duplicate if their domain **or** LinkedIn URL matches an existing record in Supabase.
++
++Log and skip duplicates. Label imported rows with `source = 'Sheet'`.
++
++✅ Fixes:
++- 🛠️ Defined deduplication rules (Fix 3)
++
++---
++
++## 🔎 PHASE 2 — Research Agent (Updated)
++
++### 🔬 Prompt 4: Domain Research with ID Linking
++
++Build an agent that:
++- Accepts a specific Prospect ID and its associated domain
++- Searches for 5–7 relevant articles using Tavily or Serper
++- Generates: title, URL, summary, source date, relevance score (1–5)
++- Associates each suggestion with the correct `prospect_id`
++- Saves all output to the ContentSuggestions table
++
++Important: The prompt input should always include both `prospect_id` and domain explicitly. Never rely on search alone to determine linkage.
++
++✅ Fixes:
++- 🛠️ Clarified prospect → research linkage (Fix 4)
++
++---
++
++## 🧪 MVP SIMULATION (Updated)
++
++### 🧪 Prompt 10: Full End-to-End Test (Updated with Test Data)
++
++Simulate the entire flow for this sample prospect:
++- Name: Michelle Tran
++- Company: FleetOps AI
++- Domain: fleet optimization and logistics
++- Website: https://fleetops.ai
++- LinkedIn: https://www.linkedin.com/in/mtran-ai
++
++Walk through:
++1. Intake (manual add)
++2. Research → ContentSuggestions
++3. Evaluation → EvaluatedContent
++4. Message Drafting → MessageDrafts
++5. Approval → UI interaction
++6. CRM Push → Brevo campaign mock
++7. Engagement → Fake stats for testing
++
++At each step, confirm output format, status updates, and where the record flows next.
++
++✅ Fixes:
++- 🛠️ Added concrete test data (Fix 5)
++
++---
++
++These updates now eliminate ambiguity, prevent broken flows, and give you an agent-ready SOW that can be safely executed with vibe prompts.

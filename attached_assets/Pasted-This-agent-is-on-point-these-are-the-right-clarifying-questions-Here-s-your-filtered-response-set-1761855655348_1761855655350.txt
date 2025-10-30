@@ -1,0 +1,79 @@
+This agent is on-point — these are the right clarifying questions. Here’s your filtered response set:
+
+⸻
+
+✅ I Can Answer (Technical/Architectural):
+
+⸻
+
+1. Database & Infrastructure
+
+Answer:
+✅ Use the existing PostgreSQL database on Replit, instead of Supabase, to stay native.
+✅ Build the UI as new pages inside the existing React app, not WeWeb.
+✅ Use BullMQ background jobs for automation instead of Make.com.
+
+Reason: You’re consolidating into Replit-native architecture — smart for tight integration, lower cost, and code ownership.
+
+⸻
+
+2. AI Research Agent - Article Search
+
+Answer:
+Use Tavily or Serper.dev, whichever is easier to integrate with your existing AI agent stack.
+If there’s already a Replit package or plugin for either, prefer that.
+Otherwise, use API calls with fetch/Axios from within your background job queue or agent handler.
+No need to build your own crawler or scrapers.
+
+⸻
+
+3. OpenAI Usage
+
+Answer:
+✅ Use your existing OpenAI API setup inside Replit.
+✅ Yes, reuse your current tone/length preferences from Remindrr for now (short, generous, friendly, no fluff, always helpful).
+
+⸻
+
+4. Brevo Integration Scope
+
+Answer:
+Start simple:
+✅ Send individual transactional messages (email + optional SMS) using Brevo’s API.
+Don’t use campaign creation yet — it adds complexity and isn’t needed for 1:1 nurture flows.
+Treat each approved message as a one-time send triggered after review.
+
+⸻
+
+5. Make.com Approval Queue
+
+Answer:
+✅ Build a new page inside the existing React app for reviewing/approving MessageDrafts.
+No need for Make.com in this flow if you’re handling queueing and automation inside BullMQ and Replit.
+This simplifies architecture and reduces dependencies.
+
+⸻
+
+6. Prospect Relationship to Contacts
+
+Answer:
+Make Content Scout Prospects a new type/flag on your existing Contacts table.
+This allows re-use of infrastructure like engagement logging, lookup, and reporting, while distinguishing them from “core customers.”
+Add a field like:
+
+contact_source: "manual" | "imported" | "content_scout"
+
+
+⸻
+
+🧭 You Should Answer (Vision, Strategy, UX/UI):
+
+These require your perspective, not mine:
+	•	What does “approval UI” look like to you?
+(Single message view? Table view? Can you leave comments on drafts? Are you editing or only approving?)
+	•	Do you want to preview the actual article before approving the message?
+(This affects the UI — we may need to show title + summary + link + draft all in one view.)
+	•	How are you measuring success for these nurture messages?
+(Opens? Replies? Link clicks? Long-term trust/relationship signal?)
+
+Once you’ve answered those, I’ll help the agent generate your full step-by-step task list for implementation with built-in check-ins and test cases.
