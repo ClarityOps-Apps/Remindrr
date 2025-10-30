@@ -35,6 +35,8 @@ export const deliveryChannelEnum = pgEnum("delivery_channel", ["email", "sms"]);
 export const deliveryStatusEnum = pgEnum("delivery_status", ["success", "failed"]);
 export const aiToneEnum = pgEnum("ai_tone", ["friendly", "professional"]);
 export const aiLengthEnum = pgEnum("ai_length", ["short", "medium"]);
+export const contactSourceEnum = pgEnum("contact_source", ["manual", "imported", "content_scout"]);
+export const messageDraftStatusEnum = pgEnum("message_draft_status", ["draft", "approved", "rejected"]);
 
 // Users table (required for Replit Auth)
 export const users = pgTable("users", {
@@ -64,6 +66,11 @@ export const contacts = pgTable("contacts", {
   fullName: text("full_name").notNull(),
   email: text("email"),
   phone: text("phone"),
+  company: text("company"),
+  domain: text("domain"),
+  linkedinUrl: text("linkedin_url"),
+  website: text("website"),
+  contactSource: contactSourceEnum("contact_source").default("manual"),
   relationshipNature: text("relationship_nature"),
   importanceReason: text("importance_reason"),
   likes: text("likes"),
@@ -77,6 +84,8 @@ export const contacts = pgTable("contacts", {
   index("contacts_user_id_idx").on(table.userId),
   index("contacts_full_name_idx").on(table.fullName),
   index("contacts_tags_idx").using("gin", table.tags),
+  index("contacts_domain_idx").on(table.domain),
+  index("contacts_linkedin_idx").on(table.linkedinUrl),
 ]);
 
 // Reminders table
@@ -142,6 +151,72 @@ export const interactions = pgTable("interactions", {
   index("interactions_at_idx").on(table.at),
 ]);
 
+// Content Scout Tables
+
+// Content Suggestions table
+export const contentSuggestions = pgTable("content_suggestions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  summary: text("summary"),
+  relevanceScore: integer("relevance_score"),
+  sourceDate: timestamp("source_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("content_suggestions_contact_id_idx").on(table.contactId),
+]);
+
+// Evaluated Content table
+export const evaluatedContent = pgTable("evaluated_content", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  contentId: varchar("content_id").notNull().references(() => contentSuggestions.id, { onDelete: "cascade" }),
+  insightSummary: text("insight_summary").notNull(),
+  strategicValueExplanation: text("strategic_value_explanation"),
+  generosityScore: integer("generosity_score"),
+  readyForMessaging: boolean("ready_for_messaging").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("evaluated_content_contact_id_idx").on(table.contactId),
+  index("evaluated_content_content_id_idx").on(table.contentId),
+]);
+
+// Message Drafts table
+export const messageDrafts = pgTable("message_drafts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  evaluatedContentId: varchar("evaluated_content_id").notNull().references(() => evaluatedContent.id, { onDelete: "cascade" }),
+  contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  emailDraft: text("email_draft"),
+  smsDraft: text("sms_draft"),
+  subjectLine1: text("subject_line_1"),
+  subjectLine2: text("subject_line_2"),
+  subjectLine3: text("subject_line_3"),
+  status: messageDraftStatusEnum("status").default("draft"),
+  adminComments: text("admin_comments"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("message_drafts_contact_id_idx").on(table.contactId),
+  index("message_drafts_status_idx").on(table.status),
+]);
+
+// Engagement Logs table
+export const engagementLogs = pgTable("engagement_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").notNull().references(() => messageDrafts.id, { onDelete: "cascade" }),
+  contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  opened: boolean("opened").default(false),
+  clicked: boolean("clicked").default(false),
+  replied: boolean("replied").default(false),
+  engagementScore: integer("engagement_score"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("engagement_logs_message_id_idx").on(table.messageId),
+  index("engagement_logs_contact_id_idx").on(table.contactId),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   contacts: many(contacts),
@@ -156,6 +231,10 @@ export const contactsRelations = relations(contacts, ({ one, many }) => ({
   }),
   reminders: many(reminders),
   interactions: many(interactions),
+  contentSuggestions: many(contentSuggestions),
+  evaluatedContent: many(evaluatedContent),
+  messageDrafts: many(messageDrafts),
+  engagementLogs: many(engagementLogs),
 }));
 
 export const remindersRelations = relations(reminders, ({ one, many }) => ({
@@ -200,6 +279,49 @@ export const interactionsRelations = relations(interactions, ({ one }) => ({
   }),
 }));
 
+export const contentSuggestionsRelations = relations(contentSuggestions, ({ one, many }) => ({
+  contact: one(contacts, {
+    fields: [contentSuggestions.contactId],
+    references: [contacts.id],
+  }),
+  evaluations: many(evaluatedContent),
+}));
+
+export const evaluatedContentRelations = relations(evaluatedContent, ({ one, many }) => ({
+  contact: one(contacts, {
+    fields: [evaluatedContent.contactId],
+    references: [contacts.id],
+  }),
+  contentSuggestion: one(contentSuggestions, {
+    fields: [evaluatedContent.contentId],
+    references: [contentSuggestions.id],
+  }),
+  messageDrafts: many(messageDrafts),
+}));
+
+export const messageDraftsRelations = relations(messageDrafts, ({ one, many }) => ({
+  contact: one(contacts, {
+    fields: [messageDrafts.contactId],
+    references: [contacts.id],
+  }),
+  evaluatedContent: one(evaluatedContent, {
+    fields: [messageDrafts.evaluatedContentId],
+    references: [evaluatedContent.id],
+  }),
+  engagementLogs: many(engagementLogs),
+}));
+
+export const engagementLogsRelations = relations(engagementLogs, ({ one }) => ({
+  contact: one(contacts, {
+    fields: [engagementLogs.contactId],
+    references: [contacts.id],
+  }),
+  messageDraft: one(messageDrafts, {
+    fields: [engagementLogs.messageId],
+    references: [messageDrafts.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -227,6 +349,27 @@ export const insertInteractionSchema = createInsertSchema(interactions).omit({
   createdAt: true,
 });
 
+export const insertContentSuggestionSchema = createInsertSchema(contentSuggestions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEvaluatedContentSchema = createInsertSchema(evaluatedContent).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMessageDraftSchema = createInsertSchema(messageDrafts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertEngagementLogSchema = createInsertSchema(engagementLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -238,11 +381,19 @@ export type ReminderOccurrence = typeof reminderOccurrences.$inferSelect;
 export type Delivery = typeof deliveries.$inferSelect;
 export type InsertInteraction = z.infer<typeof insertInteractionSchema>;
 export type Interaction = typeof interactions.$inferSelect;
+export type InsertContentSuggestion = z.infer<typeof insertContentSuggestionSchema>;
+export type ContentSuggestion = typeof contentSuggestions.$inferSelect;
+export type InsertEvaluatedContent = z.infer<typeof insertEvaluatedContentSchema>;
+export type EvaluatedContent = typeof evaluatedContent.$inferSelect;
+export type InsertMessageDraft = z.infer<typeof insertMessageDraftSchema>;
+export type MessageDraft = typeof messageDrafts.$inferSelect;
+export type InsertEngagementLog = z.infer<typeof insertEngagementLogSchema>;
+export type EngagementLog = typeof engagementLogs.$inferSelect;
 
 // Extended types for API responses
 export type ContactWithStats = Contact & {
-  lastContactedAt?: Date;
-  upcomingReminderAt?: Date;
+  lastContactedAt?: Date | null;
+  upcomingReminderAt?: Date | null;
 };
 
 export type ReminderWithDetails = Reminder & {
@@ -253,4 +404,24 @@ export type ReminderWithDetails = Reminder & {
 export type InteractionWithDetails = Interaction & {
   contact: Contact;
   reminder?: Reminder;
+};
+
+// Content Scout extended types
+export type ContentSuggestionWithEvaluation = ContentSuggestion & {
+  evaluation?: EvaluatedContent;
+};
+
+export type EvaluatedContentWithDetails = EvaluatedContent & {
+  content: ContentSuggestion;
+  contact: Contact;
+};
+
+export type MessageDraftWithDetails = MessageDraft & {
+  contact: Contact;
+  evaluatedContent: EvaluatedContentWithDetails;
+};
+
+export type EngagementLogWithDetails = EngagementLog & {
+  contact: Contact;
+  messageDraft: MessageDraft;
 };

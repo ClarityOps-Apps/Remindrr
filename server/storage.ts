@@ -5,6 +5,10 @@ import {
   reminderOccurrences,
   deliveries,
   interactions,
+  contentSuggestions,
+  evaluatedContent,
+  messageDrafts,
+  engagementLogs,
   type User,
   type UpsertUser,
   type Contact,
@@ -18,6 +22,15 @@ import {
   type InsertInteraction,
   type Interaction,
   type InteractionWithDetails,
+  type ContentSuggestion,
+  type InsertContentSuggestion,
+  type EvaluatedContent,
+  type InsertEvaluatedContent,
+  type MessageDraft,
+  type InsertMessageDraft,
+  type MessageDraftWithDetails,
+  type EngagementLog,
+  type InsertEngagementLog,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, or, gte, lte, inArray, sql, count } from "drizzle-orm";
@@ -70,6 +83,26 @@ export interface IStorage {
     thisWeekReaches: number;
     streakDays: number;
   }>;
+
+  // Content Scout operations
+  // Content Suggestions
+  createContentSuggestions(suggestions: InsertContentSuggestion[]): Promise<ContentSuggestion[]>;
+  getContentSuggestions(contactId: string): Promise<ContentSuggestion[]>;
+  
+  // Evaluated Content
+  createEvaluatedContent(evaluated: InsertEvaluatedContent): Promise<EvaluatedContent>;
+  getEvaluatedContent(contactId: string): Promise<EvaluatedContent[]>;
+  getEvaluatedContentById(id: string): Promise<EvaluatedContent | undefined>;
+  
+  // Message Drafts
+  createMessageDraft(draft: InsertMessageDraft): Promise<MessageDraft>;
+  getMessageDrafts(status?: string): Promise<MessageDraftWithDetails[]>;
+  getMessageDraftById(id: string): Promise<MessageDraftWithDetails | undefined>;
+  updateMessageDraftStatus(id: string, status: string, adminComments?: string): Promise<MessageDraft>;
+  
+  // Engagement Logs
+  createEngagementLog(log: InsertEngagementLog): Promise<EngagementLog>;
+  getEngagementLogs(contactId?: string): Promise<EngagementLog[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -218,6 +251,11 @@ export class DatabaseStorage implements IStorage {
         fullName: contacts.fullName,
         email: contacts.email,
         phone: contacts.phone,
+        company: contacts.company,
+        domain: contacts.domain,
+        linkedinUrl: contacts.linkedinUrl,
+        website: contacts.website,
+        contactSource: contacts.contactSource,
         relationshipNature: contacts.relationshipNature,
         importanceReason: contacts.importanceReason,
         likes: contacts.likes,
@@ -585,6 +623,144 @@ export class DatabaseStorage implements IStorage {
       thisWeekReaches: weekReachesCount.count,
       streakDays,
     };
+  }
+
+  // Content Scout operations
+  async createContentSuggestions(suggestions: InsertContentSuggestion[]): Promise<ContentSuggestion[]> {
+    const results = await db
+      .insert(contentSuggestions)
+      .values(suggestions)
+      .returning();
+    return results;
+  }
+
+  async getContentSuggestions(contactId: string): Promise<ContentSuggestion[]> {
+    return await db
+      .select()
+      .from(contentSuggestions)
+      .where(eq(contentSuggestions.contactId, contactId))
+      .orderBy(desc(contentSuggestions.relevanceScore));
+  }
+
+  async createEvaluatedContent(evaluated: InsertEvaluatedContent): Promise<EvaluatedContent> {
+    const [result] = await db
+      .insert(evaluatedContent)
+      .values(evaluated)
+      .returning();
+    return result;
+  }
+
+  async getEvaluatedContent(contactId: string): Promise<EvaluatedContent[]> {
+    return await db
+      .select()
+      .from(evaluatedContent)
+      .where(eq(evaluatedContent.contactId, contactId))
+      .orderBy(desc(evaluatedContent.createdAt));
+  }
+
+  async getEvaluatedContentById(id: string): Promise<EvaluatedContent | undefined> {
+    const [result] = await db
+      .select()
+      .from(evaluatedContent)
+      .where(eq(evaluatedContent.id, id));
+    return result;
+  }
+
+  async createMessageDraft(draft: InsertMessageDraft): Promise<MessageDraft> {
+    const [result] = await db
+      .insert(messageDrafts)
+      .values(draft)
+      .returning();
+    return result;
+  }
+
+  async getMessageDrafts(status?: string): Promise<MessageDraftWithDetails[]> {
+    const query = db
+      .select({
+        draft: messageDrafts,
+        contact: contacts,
+        evaluatedContent: evaluatedContent,
+        contentSuggestion: contentSuggestions,
+      })
+      .from(messageDrafts)
+      .innerJoin(contacts, eq(messageDrafts.contactId, contacts.id))
+      .innerJoin(evaluatedContent, eq(messageDrafts.evaluatedContentId, evaluatedContent.id))
+      .innerJoin(contentSuggestions, eq(evaluatedContent.contentId, contentSuggestions.id))
+      .orderBy(desc(messageDrafts.createdAt));
+
+    const results = status
+      ? await query.where(eq(messageDrafts.status, status))
+      : await query;
+
+    return results.map(({ draft, contact, evaluatedContent: evalContent, contentSuggestion }) => ({
+      ...draft,
+      contact,
+      evaluatedContent: {
+        ...evalContent,
+        content: contentSuggestion,
+        contact,
+      },
+    }));
+  }
+
+  async getMessageDraftById(id: string): Promise<MessageDraftWithDetails | undefined> {
+    const results = await db
+      .select({
+        draft: messageDrafts,
+        contact: contacts,
+        evaluatedContent: evaluatedContent,
+        contentSuggestion: contentSuggestions,
+      })
+      .from(messageDrafts)
+      .innerJoin(contacts, eq(messageDrafts.contactId, contacts.id))
+      .innerJoin(evaluatedContent, eq(messageDrafts.evaluatedContentId, evaluatedContent.id))
+      .innerJoin(contentSuggestions, eq(evaluatedContent.contentId, contentSuggestions.id))
+      .where(eq(messageDrafts.id, id));
+
+    if (results.length === 0) return undefined;
+
+    const { draft, contact, evaluatedContent: evalContent, contentSuggestion } = results[0];
+    return {
+      ...draft,
+      contact,
+      evaluatedContent: {
+        ...evalContent,
+        content: contentSuggestion,
+        contact,
+      },
+    };
+  }
+
+  async updateMessageDraftStatus(id: string, status: string, adminComments?: string): Promise<MessageDraft> {
+    const [result] = await db
+      .update(messageDrafts)
+      .set({
+        status: status as any,
+        adminComments,
+        updatedAt: new Date(),
+      })
+      .where(eq(messageDrafts.id, id))
+      .returning();
+    return result;
+  }
+
+  async createEngagementLog(log: InsertEngagementLog): Promise<EngagementLog> {
+    const [result] = await db
+      .insert(engagementLogs)
+      .values(log)
+      .returning();
+    return result;
+  }
+
+  async getEngagementLogs(contactId?: string): Promise<EngagementLog[]> {
+    const query = db
+      .select()
+      .from(engagementLogs)
+      .orderBy(desc(engagementLogs.createdAt));
+
+    return contactId
+      ? await query.where(eq(engagementLogs.contactId, contactId))
+      : await query;
   }
 }
 
