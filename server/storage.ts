@@ -55,6 +55,11 @@ export interface IStorage {
   createContact(contact: InsertContact & { notes?: string }): Promise<Contact>;
   updateContact(id: string, userId: string, updates: Partial<InsertContact & { notes?: string }>): Promise<Contact>;
   deleteContact(id: string, userId: string): Promise<void>;
+  bulkImportContacts(userId: string, contacts: Omit<InsertContact, 'userId'>[]): Promise<{ 
+    added: number; 
+    skipped: number; 
+    errors: { row: number; error: string }[] 
+  }>;
 
   // Reminder operations
   getReminders(userId: string, status?: string): Promise<ReminderWithDetails[]>;
@@ -356,6 +361,72 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(contacts)
       .where(and(eq(contacts.id, id), eq(contacts.userId, userId)));
+  }
+
+  async bulkImportContacts(userId: string, contactsToImport: Omit<InsertContact, 'userId'>[]): Promise<{ 
+    added: number; 
+    skipped: number; 
+    errors: { row: number; error: string }[] 
+  }> {
+    const results = { added: 0, skipped: 0, errors: [] as { row: number; error: string }[] };
+    
+    // Get existing contacts for this user
+    const existingContacts = await db
+      .select({ domain: contacts.domain, linkedinUrl: contacts.linkedinUrl })
+      .from(contacts)
+      .where(eq(contacts.userId, userId));
+    
+    // Create sets for fast lookup
+    const existingDomains = new Set(
+      existingContacts
+        .map(c => c.domain?.toLowerCase())
+        .filter(Boolean)
+    );
+    const existingLinkedInUrls = new Set(
+      existingContacts
+        .map(c => c.linkedinUrl?.toLowerCase())
+        .filter(Boolean)
+    );
+    
+    // Process each contact
+    for (let i = 0; i < contactsToImport.length; i++) {
+      const contactData = contactsToImport[i];
+      
+      try {
+        // Check for duplicates
+        const isDuplicate = 
+          (contactData.domain && existingDomains.has(contactData.domain.toLowerCase())) ||
+          (contactData.linkedinUrl && existingLinkedInUrls.has(contactData.linkedinUrl.toLowerCase()));
+        
+        if (isDuplicate) {
+          results.skipped++;
+          continue;
+        }
+        
+        // Insert the contact
+        await db.insert(contacts).values({
+          ...contactData,
+          userId,
+        });
+        
+        // Add to existing sets to prevent duplicates within the same batch
+        if (contactData.domain) {
+          existingDomains.add(contactData.domain.toLowerCase());
+        }
+        if (contactData.linkedinUrl) {
+          existingLinkedInUrls.add(contactData.linkedinUrl.toLowerCase());
+        }
+        
+        results.added++;
+      } catch (error) {
+        results.errors.push({ 
+          row: i + 1, 
+          error: error instanceof Error ? error.message : 'Unknown error' 
+        });
+      }
+    }
+    
+    return results;
   }
 
   // Reminder operations
