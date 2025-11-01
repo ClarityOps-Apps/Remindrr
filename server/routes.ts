@@ -263,6 +263,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Research endpoints for Content Scout
+  app.post("/api/contacts/:id/research", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const contactId = req.params.id;
+      
+      // Verify contact exists and belongs to user
+      const contact = await storage.getContact(contactId, userId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+
+      // Build research domain from contact info
+      const domain = contact.company || contact.domain || contact.fullName;
+      
+      if (!domain) {
+        return res.status(400).json({ 
+          message: "Contact must have company, domain, or name for research" 
+        });
+      }
+
+      // Run research agent
+      const result = await researchProspect(contactId, domain);
+
+      if (result.error) {
+        return res.status(500).json({ 
+          message: "Research failed", 
+          error: result.error 
+        });
+      }
+
+      res.json({
+        message: "Research completed successfully",
+        articlesAdded: result.articlesAdded,
+      });
+    } catch (error) {
+      console.error("Error running research:", error);
+      res.status(500).json({ 
+        message: "Failed to run research",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  app.get("/api/contacts/:id/suggestions", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const contactId = req.params.id;
+      
+      // Verify contact exists and belongs to user
+      const contact = await storage.getContact(contactId, userId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+
+      // Get content suggestions
+      const suggestions = await storage.getContentSuggestions(contactId);
+
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  app.get("/api/contacts/:id/research-status", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const contactId = req.params.id;
+      
+      // Verify contact exists and belongs to user
+      const contact = await storage.getContact(contactId, userId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+
+      const status = await getResearchStatus(contactId);
+      res.json(status);
+    } catch (error) {
+      console.error("Error fetching research status:", error);
+      res.status(500).json({ message: "Failed to fetch research status" });
+    }
+  });
+
   // CSV Import endpoint
   app.post("/api/contacts/import-csv", verifyFirebaseToken, upload.single('file'), async (req: any, res) => {
     try {
