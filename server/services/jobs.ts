@@ -25,6 +25,10 @@ export const reminderQueue = redisConnection ? new Queue('reminders', {
   connection: redisConnection,
 }) : null;
 
+export const csvImportQueue = redisConnection ? new Queue('csvImport', {
+  connection: redisConnection,
+}) : null;
+
 // Job types
 interface GenerateOccurrencesJobData {
   reminderId: string;
@@ -32,6 +36,17 @@ interface GenerateOccurrencesJobData {
 
 interface SendNotificationJobData {
   occurrenceId: string;
+}
+
+interface CSVImportJobData {
+  userId: string;
+  csvData: Array<{
+    name: string;
+    company?: string;
+    domain?: string;
+    linkedin_url?: string;
+    website?: string;
+  }>;
 }
 
 // Generate occurrences for a reminder
@@ -59,6 +74,24 @@ export async function scheduleNotificationDispatch() {
     repeat: { cron: '* * * * *' }, // Every minute
     attempts: 1,
   });
+}
+
+// Schedule CSV import
+export async function scheduleCSVImport(userId: string, csvData: CSVImportJobData['csvData']) {
+  if (!csvImportQueue) {
+    console.warn('CSV import queue not available, processing synchronously');
+    return await handleCSVImport({ userId, csvData });
+  }
+  
+  const job = await csvImportQueue.add('csv_import', { userId, csvData }, {
+    attempts: 3,
+    backoff: {
+      type: 'exponential',
+      delay: 2000,
+    },
+  });
+  
+  return job.id;
 }
 
 // Generate reminder occurrences based on schedule
@@ -288,6 +321,58 @@ async function handleSendNotification(data: SendNotificationJobData) {
   }
 }
 
+async function handleCSVImport(data: CSVImportJobData) {
+  try {
+    console.log(`Starting CSV import for user ${data.userId} with ${data.csvData.length} rows`);
+    
+    // Validate and transform the CSV data
+    const contactsToImport = data.csvData.map(row => {
+      // Basic validation
+      if (!row.name || row.name.trim() === '') {
+        throw new Error('Name is required for all contacts');
+      }
+      
+      return {
+        fullName: row.name.trim(),
+        company: row.company?.trim() || null,
+        domain: row.domain?.trim() || null,
+        linkedinUrl: row.linkedin_url?.trim() || null,
+        website: row.website?.trim() || null,
+        contactSource: 'content_scout' as const,
+      };
+    });
+    
+    // Use bulk import with deduplication
+    const result = await storage.bulkImportContacts(data.userId, contactsToImport);
+    
+    console.log(`CSV import completed: ${result.added} added, ${result.skipped} skipped, ${result.errors.length} errors`);
+    
+    return result;
+  } catch (error) {
+    console.error('CSV import failed:', error);
+    throw error;
+  }
+}
+
+// Worker for CSV import (only if Redis is available)
+const csvImportWorker = redisConnection ? new Worker('csvImport', async (job: Job) => {
+  const result = await handleCSVImport(job.data as CSVImportJobData);
+  return result;
+}, {
+  connection: redisConnection,
+}) : null;
+
+// CSV import worker error handling
+if (csvImportWorker) {
+  csvImportWorker.on('failed', (job, err) => {
+    console.error(`CSV import job ${job?.id} failed:`, err);
+  });
+
+  csvImportWorker.on('completed', (job, result) => {
+    console.log(`CSV import job ${job.id} completed:`, result);
+  });
+}
+
 // Error handling (only if worker exists)
 if (reminderWorker) {
   reminderWorker.on('failed', (job, err) => {
@@ -299,4 +384,4 @@ if (reminderWorker) {
   });
 }
 
-export { reminderWorker };
+export { reminderWorker, csvImportWorker };
