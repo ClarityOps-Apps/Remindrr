@@ -33,6 +33,10 @@ Preferred communication style: Simple, everyday language.
 - **Reminder Occurrences**: Individual instances of reminders for execution tracking
 - **Interactions**: Activity tracking for user actions and system events
 - **Deliveries**: Notification delivery tracking and status
+- **Content Suggestions**: AI-researched articles for prospect outreach (Content Scout)
+- **Evaluated Content**: AI-analyzed articles with strategic value scores (Content Scout)
+- **Message Drafts**: Generated outreach messages with approval workflow (Content Scout)
+- **Engagement Logs**: Tracking for message opens, clicks, and replies (Content Scout)
 
 ## Authentication & Authorization
 - **Provider**: Replit Auth using OpenID Connect
