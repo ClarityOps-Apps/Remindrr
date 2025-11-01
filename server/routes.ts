@@ -5,6 +5,7 @@ import { initializeFirebaseAdmin, verifyFirebaseToken, isAdmin } from "./firebas
 import { insertContactSchema, insertReminderSchema, insertInteractionSchema } from "@shared/schema";
 import { generateAISuggestions } from "./services/ai";
 import { scheduleOccurrenceGeneration, generateOccurrences, scheduleCSVImport } from "./services/jobs";
+import { researchProspect, getResearchStatus } from "./services/research";
 import { z } from "zod";
 import multer from "multer";
 import Papa from "papaparse";
