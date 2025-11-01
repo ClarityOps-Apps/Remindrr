@@ -295,20 +295,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
         website?: string;
       }>;
 
-      // Validate required fields
-      const invalidRows = csvData
-        .map((row, index) => ({ row, index }))
-        .filter(({ row }) => !row.name || row.name.trim() === '');
+      // Validate required fields and filter valid rows
+      const validRows: Array<{
+        name: string;
+        company?: string;
+        domain?: string;
+        linkedin_url?: string;
+        website?: string;
+      }> = [];
+      
+      const invalidRows: number[] = [];
+
+      csvData.forEach((row, index) => {
+        if (!row.name || row.name.trim() === '') {
+          invalidRows.push(index + 2); // +2 for header and 1-based indexing
+        } else {
+          validRows.push({
+            name: row.name,
+            company: row.company,
+            domain: row.domain,
+            linkedin_url: row.linkedin_url,
+            website: row.website,
+          });
+        }
+      });
 
       if (invalidRows.length > 0) {
         return res.status(400).json({
           message: "CSV contains rows with missing name field",
-          invalidRows: invalidRows.slice(0, 10).map(({ index }) => index + 2) // +2 for header and 1-based indexing
+          invalidRows: invalidRows.slice(0, 10)
+        });
+      }
+
+      if (validRows.length === 0) {
+        return res.status(400).json({
+          message: "No valid rows found in CSV"
         });
       }
 
       // Schedule the import job
-      const jobId = await scheduleCSVImport(userId, csvData);
+      const jobId = await scheduleCSVImport(userId, validRows);
 
       res.json({
         message: "CSV import started",
