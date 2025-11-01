@@ -4,8 +4,25 @@ import { storage } from "./storage";
 import { initializeFirebaseAdmin, verifyFirebaseToken, isAdmin } from "./firebaseAuth";
 import { insertContactSchema, insertReminderSchema, insertInteractionSchema } from "@shared/schema";
 import { generateAISuggestions } from "./services/ai";
-import { scheduleOccurrenceGeneration, generateOccurrences } from "./services/jobs";
+import { scheduleOccurrenceGeneration, generateOccurrences, scheduleCSVImport } from "./services/jobs";
 import { z } from "zod";
+import multer from "multer";
+import Papa from "papaparse";
+
+// Configure multer for CSV file upload
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'text/csv' || file.originalname.endsWith('.csv')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only CSV files are allowed'));
+    }
+  },
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize Firebase Admin SDK
@@ -242,6 +259,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting contact:", error);
       res.status(500).json({ message: "Failed to delete contact" });
+    }
+  });
+
+  // CSV Import endpoint
+  app.post("/api/contacts/import-csv", verifyFirebaseToken, upload.single('file'), async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Parse CSV
+      const csvText = req.file.buffer.toString('utf-8');
+      const parseResult = Papa.parse(csvText, {
+        header: true,
+        skipEmptyLines: true,
+        transformHeader: (header: string) => header.toLowerCase().trim(),
+      });
+
+      if (parseResult.errors.length > 0) {
+        console.error("CSV parsing errors:", parseResult.errors);
+        return res.status(400).json({ 
+          message: "Failed to parse CSV file",
+          errors: parseResult.errors.slice(0, 5) // Return first 5 errors
+        });
+      }
+
+      const csvData = parseResult.data as Array<{
+        name?: string;
+        company?: string;
+        domain?: string;
+        linkedin_url?: string;
+        website?: string;
+      }>;
+
+      // Validate required fields
+      const invalidRows = csvData
+        .map((row, index) => ({ row, index }))
+        .filter(({ row }) => !row.name || row.name.trim() === '');
+
+      if (invalidRows.length > 0) {
+        return res.status(400).json({
+          message: "CSV contains rows with missing name field",
+          invalidRows: invalidRows.slice(0, 10).map(({ index }) => index + 2) // +2 for header and 1-based indexing
+        });
+      }
+
+      // Schedule the import job
+      const jobId = await scheduleCSVImport(userId, csvData);
+
+      res.json({
+        message: "CSV import started",
+        jobId,
+        rowCount: csvData.length
+      });
+    } catch (error) {
+      console.error("Error uploading CSV:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to process CSV file" 
+      });
     }
   });
 
