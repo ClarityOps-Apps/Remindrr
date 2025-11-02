@@ -2,7 +2,9 @@
 
 Remindrr™ is a relationship management web application designed to help users maintain meaningful connections through intelligent reminders and AI-powered suggestions. The app combines contact management, scheduled reminders, and AI assistance to ensure users never lose touch with important people in their lives.
 
-The application follows a modern full-stack architecture with a React frontend, Express.js backend, PostgreSQL database with Drizzle ORM, and includes features like authentication, contact management, reminder scheduling, AI-powered conversation suggestions, and comprehensive admin management.
+The application follows a modern full-stack architecture with a React frontend, Express.js backend, PostgreSQL database with Drizzle ORM, and includes features like authentication, contact management, reminder scheduling, AI-powered conversation suggestions, comprehensive admin management, and the complete Content Scout B2B outreach automation system with AI-powered performance optimization.
+
+**Content Scout Status**: All 7 phases complete - Full outreach automation pipeline with Brevo-exclusive delivery, real-time engagement tracking, and AI-powered optimization feedback loop.
 
 # User Preferences
 
@@ -36,7 +38,9 @@ Preferred communication style: Simple, everyday language.
 - **Content Suggestions**: AI-researched articles for prospect outreach (Content Scout)
 - **Evaluated Content**: AI-analyzed articles with strategic value scores (Content Scout)
 - **Message Drafts**: Generated outreach messages with approval workflow (Content Scout)
-- **Engagement Logs**: Tracking for message opens, clicks, and replies (Content Scout)
+- **Content Deliveries**: Brevo-native message delivery tracking with external IDs (Content Scout)
+- **Engagement Logs**: Real-time tracking for all engagement events via Brevo webhooks (Content Scout Phase 7)
+- **Message Analytics**: Aggregated performance metrics with AI recommendations (Content Scout Phase 7)
 
 ## Authentication & Authorization
 - **Provider**: Replit Auth using OpenID Connect
@@ -74,11 +78,15 @@ Preferred communication style: Simple, everyday language.
 - **Session Storage**: PostgreSQL-based session management
 
 ## Notification Services
-- **SendGrid**: Email delivery service for reminder notifications
-- **Twilio**: SMS delivery service for text-based reminders
+- **Brevo (Sendinblue)**: EXCLUSIVE provider for both email and SMS delivery (Content Scout)
+  - Transactional email via API
+  - SMS delivery via API
+  - Real-time webhook integration for engagement tracking
+  - Native CRM integration
 
 ## AI Services
-- **OpenAI**: GPT API for generating conversation suggestions and relationship insights
+- **OpenAI**: GPT API for conversation suggestions, content evaluation, message generation, and performance optimization
+- **Tavily**: AI-powered web research for prospect content discovery (Content Scout)
 
 ## UI & Styling
 - **Shadcn/ui**: Component library built on Radix UI primitives
