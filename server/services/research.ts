@@ -1,5 +1,6 @@
 import { storage } from "../storage";
 import { InsertContentSuggestion } from "@shared/schema";
+import { validateAndSanitizeUrl } from "./url-validator";
 
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 const TAVILY_API_URL = "https://api.tavily.com/search";
@@ -71,8 +72,22 @@ export async function researchProspect(
 
     console.log(`[Research Agent] Found ${data.results.length} results`);
 
-    // Transform Tavily results into ContentSuggestions
-    const suggestions: InsertContentSuggestion[] = data.results.map((result) => {
+    // Validate and transform Tavily results into ContentSuggestions
+    const validatedSuggestions: InsertContentSuggestion[] = [];
+    let rejectedUrls = 0;
+
+    for (const result of data.results) {
+      // Validate URL before processing
+      const urlValidation = await validateAndSanitizeUrl(result.url);
+      
+      if (!urlValidation.isValid) {
+        console.warn(
+          `[Research Agent] ❌ Rejected URL: ${result.url} - Reason: ${urlValidation.error}`
+        );
+        rejectedUrls++;
+        continue;
+      }
+
       // Calculate relevance score (1-5) based on Tavily's score (0-1)
       const relevanceScore = Math.max(1, Math.min(5, Math.ceil(result.score * 5)));
       
@@ -91,18 +106,27 @@ export async function researchProspect(
         }
       }
 
-      return {
+      validatedSuggestions.push({
         contactId: prospectId,
         title: result.title,
-        url: result.url,
+        url: urlValidation.sanitizedUrl!,
         summary,
         relevanceScore,
         sourceDate,
-      };
-    });
+      });
+    }
+
+    if (rejectedUrls > 0) {
+      console.log(`[Research Agent] ⚠️  Rejected ${rejectedUrls} URL(s) due to validation failures`);
+    }
+
+    if (validatedSuggestions.length === 0) {
+      console.log(`[Research Agent] No valid articles to save after URL validation`);
+      return { articlesAdded: 0 };
+    }
 
     // Insert into ContentSuggestions table
-    const insertedSuggestions = await storage.createContentSuggestions(suggestions);
+    const insertedSuggestions = await storage.createContentSuggestions(validatedSuggestions);
 
     console.log(
       `[Research Agent] ✅ [${prospectId}] → ${insertedSuggestions.length} records added to ContentSuggestions`
