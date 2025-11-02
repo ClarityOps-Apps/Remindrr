@@ -248,6 +248,55 @@ export const engagementLogs = pgTable("engagement_logs", {
   index("engagement_logs_event_type_idx").on(table.eventType),
 ]);
 
+// Message Analytics table - Aggregated performance metrics and AI insights
+export const messageAnalytics = pgTable("message_analytics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageDraftId: varchar("message_draft_id").notNull().references(() => messageDrafts.id, { onDelete: "cascade" }),
+  deliveryId: varchar("delivery_id").references(() => contentDeliveries.id, { onDelete: "cascade" }),
+  contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  
+  // Message attributes for analysis
+  tone: varchar("tone"),
+  subjectLine: text("subject_line"),
+  contentType: varchar("content_type"),
+  
+  // Aggregated metrics
+  delivered: boolean("delivered").default(false),
+  opened: boolean("opened").default(false),
+  clicked: boolean("clicked").default(false),
+  replied: boolean("replied").default(false),
+  bounced: boolean("bounced").default(false),
+  unsubscribed: boolean("unsubscribed").default(false),
+  
+  // Event counts
+  openCount: integer("open_count").default(0),
+  clickCount: integer("click_count").default(0),
+  
+  // Timestamps
+  deliveredAt: timestamp("delivered_at"),
+  firstOpenedAt: timestamp("first_opened_at"),
+  firstClickedAt: timestamp("first_clicked_at"),
+  repliedAt: timestamp("replied_at"),
+  
+  // Calculated rates (stored as percentages 0-100)
+  openRate: integer("open_rate").default(0),
+  clickRate: integer("click_rate").default(0),
+  
+  // AI-generated insights and recommendations
+  aiRecommendations: jsonb("ai_recommendations").default(sql`'{}'::jsonb`),
+  performanceScore: integer("performance_score").default(0),
+  analyzed: boolean("analyzed").default(false),
+  analyzedAt: timestamp("analyzed_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("message_analytics_draft_id_idx").on(table.messageDraftId),
+  index("message_analytics_contact_id_idx").on(table.contactId),
+  index("message_analytics_performance_idx").on(table.performanceScore),
+  index("message_analytics_analyzed_idx").on(table.analyzed),
+]);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   contacts: many(contacts),
@@ -365,6 +414,21 @@ export const engagementLogsRelations = relations(engagementLogs, ({ one }) => ({
   }),
 }));
 
+export const messageAnalyticsRelations = relations(messageAnalytics, ({ one }) => ({
+  messageDraft: one(messageDrafts, {
+    fields: [messageAnalytics.messageDraftId],
+    references: [messageDrafts.id],
+  }),
+  delivery: one(contentDeliveries, {
+    fields: [messageAnalytics.deliveryId],
+    references: [contentDeliveries.id],
+  }),
+  contact: one(contacts, {
+    fields: [messageAnalytics.contactId],
+    references: [contacts.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -418,6 +482,12 @@ export const insertEngagementLogSchema = createInsertSchema(engagementLogs).omit
   createdAt: true,
 });
 
+export const insertMessageAnalyticsSchema = createInsertSchema(messageAnalytics).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -439,6 +509,8 @@ export type InsertContentDelivery = z.infer<typeof insertContentDeliverySchema>;
 export type ContentDelivery = typeof contentDeliveries.$inferSelect;
 export type InsertEngagementLog = z.infer<typeof insertEngagementLogSchema>;
 export type EngagementLog = typeof engagementLogs.$inferSelect;
+export type InsertMessageAnalytics = z.infer<typeof insertMessageAnalyticsSchema>;
+export type MessageAnalytics = typeof messageAnalytics.$inferSelect;
 
 // Extended types for API responses
 export type ContactWithStats = Contact & {
@@ -474,4 +546,9 @@ export type MessageDraftWithDetails = MessageDraft & {
 export type EngagementLogWithDetails = EngagementLog & {
   contact: Contact;
   messageDraft: MessageDraft;
+};
+
+export type MessageAnalyticsWithDetails = MessageAnalytics & {
+  messageDraft: MessageDraftWithDetails;
+  contact: Contact;
 };
