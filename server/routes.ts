@@ -6,6 +6,8 @@ import { insertContactSchema, insertReminderSchema, insertInteractionSchema } fr
 import { generateAISuggestions } from "./services/ai";
 import { scheduleOccurrenceGeneration, generateOccurrences, scheduleCSVImport } from "./services/jobs";
 import { researchProspect, getResearchStatus } from "./services/research";
+import { evaluateContentForContact } from "./services/evaluation";
+import { generateMessageDrafts } from "./services/message-generation";
 import { z } from "zod";
 import multer from "multer";
 import Papa from "papaparse";
@@ -344,6 +346,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching research status:", error);
       res.status(500).json({ message: "Failed to fetch research status" });
+    }
+  });
+
+  // Evaluate content suggestions
+  app.post("/api/contacts/:id/evaluate", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const contactId = req.params.id;
+      const { suggestionIds } = req.body;
+      
+      // Verify contact exists and belongs to user
+      const contact = await storage.getContact(contactId, userId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+
+      if (!suggestionIds || !Array.isArray(suggestionIds)) {
+        return res.status(400).json({ message: "suggestionIds array is required" });
+      }
+
+      // Run evaluation
+      const result = await evaluateContentForContact(contactId, suggestionIds);
+
+      if (result.error) {
+        return res.status(500).json({ 
+          message: "Evaluation failed", 
+          error: result.error 
+        });
+      }
+
+      res.json({
+        message: "Content evaluated successfully",
+        evaluatedCount: result.evaluatedCount,
+      });
+    } catch (error) {
+      console.error("Error evaluating content:", error);
+      res.status(500).json({ 
+        message: "Failed to evaluate content",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Generate message drafts from evaluated content
+  app.post("/api/contacts/:id/generate-drafts", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const contactId = req.params.id;
+      const { evaluatedContentIds } = req.body;
+      
+      // Verify contact exists and belongs to user
+      const contact = await storage.getContact(contactId, userId);
+      if (!contact) {
+        return res.status(404).json({ message: "Contact not found" });
+      }
+
+      if (!evaluatedContentIds || !Array.isArray(evaluatedContentIds)) {
+        return res.status(400).json({ message: "evaluatedContentIds array is required" });
+      }
+
+      // Generate drafts
+      const result = await generateMessageDrafts(contactId, evaluatedContentIds);
+
+      if (result.error) {
+        return res.status(500).json({ 
+          message: "Draft generation failed", 
+          error: result.error 
+        });
+      }
+
+      res.json({
+        message: "Message drafts generated successfully",
+        draftsCreated: result.draftsCreated,
+      });
+    } catch (error) {
+      console.error("Error generating drafts:", error);
+      res.status(500).json({ 
+        message: "Failed to generate drafts",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Get message drafts
+  app.get("/api/message-drafts", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const status = req.query.status as string | undefined;
+      const drafts = await storage.getMessageDrafts(status);
+      res.json(drafts);
+    } catch (error) {
+      console.error("Error fetching message drafts:", error);
+      res.status(500).json({ message: "Failed to fetch message drafts" });
+    }
+  });
+
+  // Update message draft status (approve/reject)
+  app.patch("/api/message-drafts/:id/status", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const draftId = req.params.id;
+      const { status, adminComments } = req.body;
+      
+      if (!status || !["draft", "approved", "rejected"].includes(status)) {
+        return res.status(400).json({ message: "Valid status is required (draft, approved, rejected)" });
+      }
+
+      const draft = await storage.updateMessageDraftStatus(draftId, status, adminComments);
+      res.json(draft);
+    } catch (error) {
+      console.error("Error updating draft status:", error);
+      res.status(500).json({ message: "Failed to update draft status" });
     }
   });
 

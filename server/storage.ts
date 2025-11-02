@@ -93,14 +93,17 @@ export interface IStorage {
   // Content Suggestions
   createContentSuggestions(suggestions: InsertContentSuggestion[]): Promise<ContentSuggestion[]>;
   getContentSuggestions(contactId: string): Promise<ContentSuggestion[]>;
+  getContentSuggestionById(id: string): Promise<ContentSuggestion | undefined>;
   
   // Evaluated Content
-  createEvaluatedContent(evaluated: InsertEvaluatedContent): Promise<EvaluatedContent>;
+  createEvaluatedContent(evaluated: InsertEvaluatedContent[]): Promise<EvaluatedContent[]>;
   getEvaluatedContent(contactId: string): Promise<EvaluatedContent[]>;
   getEvaluatedContentById(id: string): Promise<EvaluatedContent | undefined>;
+  getEvaluatedContentByIds(ids: string[]): Promise<EvaluatedContent[]>;
   
   // Message Drafts
   createMessageDraft(draft: InsertMessageDraft): Promise<MessageDraft>;
+  createMessageDrafts(drafts: InsertMessageDraft[]): Promise<MessageDraft[]>;
   getMessageDrafts(status?: string): Promise<MessageDraftWithDetails[]>;
   getMessageDraftById(id: string): Promise<MessageDraftWithDetails | undefined>;
   updateMessageDraftStatus(id: string, status: string, adminComments?: string): Promise<MessageDraft>;
@@ -108,6 +111,9 @@ export interface IStorage {
   // Engagement Logs
   createEngagementLog(log: InsertEngagementLog): Promise<EngagementLog>;
   getEngagementLogs(contactId?: string): Promise<EngagementLog[]>;
+  
+  // Helper methods
+  getContactById(id: string): Promise<Contact | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -321,6 +327,14 @@ export class DatabaseStorage implements IStorage {
       }
     }
     
+    return contact;
+  }
+
+  async getContactById(id: string): Promise<Contact | undefined> {
+    const [contact] = await db
+      .select()
+      .from(contacts)
+      .where(eq(contacts.id, id));
     return contact;
   }
 
@@ -713,12 +727,20 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(contentSuggestions.relevanceScore));
   }
 
-  async createEvaluatedContent(evaluated: InsertEvaluatedContent): Promise<EvaluatedContent> {
+  async getContentSuggestionById(id: string): Promise<ContentSuggestion | undefined> {
     const [result] = await db
+      .select()
+      .from(contentSuggestions)
+      .where(eq(contentSuggestions.id, id));
+    return result;
+  }
+
+  async createEvaluatedContent(evaluated: InsertEvaluatedContent[]): Promise<EvaluatedContent[]> {
+    const results = await db
       .insert(evaluatedContent)
       .values(evaluated)
       .returning();
-    return result;
+    return results;
   }
 
   async getEvaluatedContent(contactId: string): Promise<EvaluatedContent[]> {
@@ -737,12 +759,28 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
+  async getEvaluatedContentByIds(ids: string[]): Promise<EvaluatedContent[]> {
+    if (ids.length === 0) return [];
+    return await db
+      .select()
+      .from(evaluatedContent)
+      .where(sql`${evaluatedContent.id} = ANY(${ids})`);
+  }
+
   async createMessageDraft(draft: InsertMessageDraft): Promise<MessageDraft> {
     const [result] = await db
       .insert(messageDrafts)
       .values(draft)
       .returning();
     return result;
+  }
+
+  async createMessageDrafts(drafts: InsertMessageDraft[]): Promise<MessageDraft[]> {
+    const results = await db
+      .insert(messageDrafts)
+      .values(drafts)
+      .returning();
+    return results;
   }
 
   async getMessageDrafts(status?: string): Promise<MessageDraftWithDetails[]> {
