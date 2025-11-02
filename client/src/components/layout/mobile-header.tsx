@@ -7,6 +7,7 @@ const getNavigation = (isAdmin: boolean) => {
     { name: "Dashboard", href: "/dashboard", icon: "fas fa-home" },
     { name: "Contacts", href: "/contacts", icon: "fas fa-users" },
     { name: "Import Prospects", href: "/import-prospects", icon: "fas fa-upload" },
+    { name: "Message Drafts", href: "/message-drafts", icon: "fas fa-envelope-open-text" },
     { name: "Reminders", href: "/reminders", icon: "fas fa-bell" },
     { name: "Activity", href: "/activity", icon: "fas fa-chart-line" },
     { name: "Settings", href: "/settings", icon: "fas fa-cog" },

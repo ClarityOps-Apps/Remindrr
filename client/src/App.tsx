@@ -18,6 +18,7 @@ import Admin from "@/pages/admin";
 import VerifyEmail from "@/pages/verify-email";
 import VerifyEmailAction from "@/pages/verify-email-action";
 import ImportProspects from "@/pages/import-prospects";
+import MessageDrafts from "@/pages/message-drafts";
 import Sidebar from "@/components/layout/sidebar";
 import MobileHeader from "@/components/layout/mobile-header";
 
@@ -75,6 +76,7 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/contacts" component={Contacts} />
       <Route path="/import-prospects" component={ImportProspects} />
+      <Route path="/message-drafts" component={MessageDrafts} />
       <Route path="/reminders" component={Reminders} />
       <Route path="/activity" component={Activity} />
       <Route path="/settings" component={Settings} />
