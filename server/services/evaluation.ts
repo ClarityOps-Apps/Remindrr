@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { storage } from "../storage";
 import { InsertEvaluatedContent } from "@shared/schema";
+import { validateAndSanitizeUrl } from "./url-validator";
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
@@ -38,9 +39,20 @@ export async function evaluateContentForContact(
     console.log(`[Evaluation] Processing ${selectedSuggestions.length} articles for ${contact.fullName}`);
 
     const evaluatedRecords: InsertEvaluatedContent[] = [];
+    let skippedDueToInvalidUrl = 0;
 
     for (const suggestion of selectedSuggestions) {
       try {
+        // Safety check: Validate URL before processing
+        const urlValidation = await validateAndSanitizeUrl(suggestion.url);
+        if (!urlValidation.isValid) {
+          console.warn(
+            `[Evaluation] ⚠️  Skipping article with invalid URL: ${suggestion.url} - ${urlValidation.error}`
+          );
+          skippedDueToInvalidUrl++;
+          continue;
+        }
+
         // Use OpenAI to evaluate the article
         const evaluation = await evaluateArticle(contact, suggestion);
         
@@ -55,6 +67,10 @@ export async function evaluateContentForContact(
       } catch (error) {
         console.error(`[Evaluation] Failed to evaluate suggestion ${suggestion.id}:`, error);
       }
+    }
+
+    if (skippedDueToInvalidUrl > 0) {
+      console.log(`[Evaluation] ⚠️  Skipped ${skippedDueToInvalidUrl} article(s) due to invalid URLs`);
     }
 
     // Insert evaluated content
