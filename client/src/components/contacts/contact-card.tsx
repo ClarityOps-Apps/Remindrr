@@ -2,12 +2,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useLocation } from "wouter";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface Contact {
   id: string;
   fullName: string;
   email?: string;
   phone?: string;
+  company?: string;
+  domain?: string;
+  linkedinUrl?: string;
+  website?: string;
+  contactSource?: string;
   relationshipNature?: string;
   importanceReason?: string;
   likes?: string;
@@ -25,6 +34,43 @@ interface ContactCardProps {
 
 export default function ContactCard({ contact, onEdit, onDelete, isDeleting }: ContactCardProps) {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // Query research status
+  const { data: researchStatus } = useQuery({
+    queryKey: [`/api/contacts/${contact.id}/research-status`],
+    enabled: contact.contactSource === 'content_scout',
+  });
+
+  // Fetch suggestions
+  const { data: suggestions, isLoading: suggestionsLoading } = useQuery({
+    queryKey: [`/api/contacts/${contact.id}/suggestions`],
+    enabled: showSuggestions && contact.contactSource === 'content_scout',
+  });
+
+  // Research mutation
+  const researchMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", `/api/contacts/${contact.id}/research`);
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: [`/api/contacts/${contact.id}/research-status`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/contacts/${contact.id}/suggestions`] });
+      toast({
+        title: "Research completed",
+        description: `Found ${data.articlesAdded} relevant articles`,
+      });
+      setShowSuggestions(true);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Research failed",
+        description: error.message || "Failed to find articles",
+        variant: "destructive",
+      });
+    },
+  });
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
@@ -98,6 +144,18 @@ export default function ContactCard({ contact, onEdit, onDelete, isDeleting }: C
             </div>
           </div>
           <div className="flex space-x-2">
+            {contact.contactSource === 'content_scout' && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => researchMutation.mutate()}
+                disabled={researchMutation.isPending}
+                data-testid={`button-research-contact-${contact.id}`}
+                title="Research Articles"
+              >
+                <i className={`fas fa-search ${researchMutation.isPending ? 'fa-spin' : ''} text-muted-foreground`}></i>
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
@@ -139,6 +197,64 @@ export default function ContactCard({ contact, onEdit, onDelete, isDeleting }: C
             View Details
           </Button>
         </div>
+        
+        {/* Content Scout - Article Suggestions */}
+        {contact.contactSource === 'content_scout' && researchStatus && (
+          <div className="mt-4 pt-4 border-t border-border">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium">
+                <i className="fas fa-newspaper mr-2 text-primary"></i>
+                Research Articles
+              </span>
+              {researchStatus.totalArticles > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowSuggestions(!showSuggestions)}
+                  className="text-xs"
+                  data-testid={`button-toggle-suggestions-${contact.id}`}
+                >
+                  {showSuggestions ? 'Hide' : `View ${researchStatus.totalArticles}`}
+                </Button>
+              )}
+            </div>
+            
+            {showSuggestions && suggestionsLoading && (
+              <div className="text-sm text-muted-foreground">Loading articles...</div>
+            )}
+            
+            {showSuggestions && suggestions && suggestions.length > 0 && (
+              <div className="space-y-2 mt-2">
+                {suggestions.slice(0, 3).map((suggestion: any, idx: number) => (
+                  <div key={suggestion.id} className="p-2 bg-muted/50 rounded text-xs">
+                    <a
+                      href={suggestion.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary hover:underline block"
+                      data-testid={`suggestion-link-${idx}`}
+                    >
+                      {suggestion.title}
+                    </a>
+                    <p className="text-muted-foreground mt-1 line-clamp-2">
+                      {suggestion.summary}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant="outline" className="text-xs">
+                        Score: {suggestion.relevanceScore}/5
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+                {suggestions.length > 3 && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    +{suggestions.length - 3} more articles
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
