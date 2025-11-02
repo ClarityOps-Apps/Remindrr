@@ -194,6 +194,21 @@ export const messageDrafts = pgTable("message_drafts", {
   subjectLine3: text("subject_line_3"),
   status: messageDraftStatusEnum("status").default("draft"),
   adminComments: text("admin_comments"),
+  
+  // Audit trail fields - preserve original AI-generated content
+  originalEmailDraft: text("original_email_draft"),
+  originalSmsDraft: text("original_sms_draft"),
+  
+  // Edit tracking
+  editedBy: varchar("edited_by").references(() => users.id),
+  editedAt: timestamp("edited_at"),
+  
+  // Approval/Rejection tracking
+  approvedBy: varchar("approved_by").references(() => users.id),
+  approvedAt: timestamp("approved_at"),
+  rejectedBy: varchar("rejected_by").references(() => users.id),
+  rejectedAt: timestamp("rejected_at"),
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => [

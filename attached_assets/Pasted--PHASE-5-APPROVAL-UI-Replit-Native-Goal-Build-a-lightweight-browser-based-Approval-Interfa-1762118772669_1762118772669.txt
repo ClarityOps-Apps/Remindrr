@@ -1,0 +1,62 @@
+⚙️ PHASE 5 — APPROVAL UI (Replit-Native)
+🎯 Goal
+Build a lightweight, browser-based Approval Interface entirely inside Replit — no external tools or databases. All backend logic, data persistence, and UI rendering must happen using Replit’s own capabilities (Replit DB + Express + local frontend assets).  🧠 Instructions for RAA
+1. Implement the full /approval page using Express to serve both static HTML and dynamic API routes.
+2. Use Replit DB for all persistence — no external dependencies.
+3. Include client-side JS (Vanilla or lightweight React) to call APIs for Approve/Edit/Reject.
+4. Ensure visual updates occur instantly after each action (no page reload).
+5. Test that Make.com webhooks trigger successfully (mock test acceptable).
+6. If Replit’s environment imposes any limits (e.g., fetch restrictions, DB latency, etc.), clearly document them and propose a native workaround.
+
+🧠 Prompt 7 — Build Native Approval Interface
+Instruction to RAA: You are to design and build a fully functional message-approval page served from /approval that connects to the existing MessageDrafts data in Replit Database.
+If any feature cannot be achieved natively within Replit (due to technical or platform limitations), document exactly what cannot be done, why, and a lightweight alternative for consideration. We will evaluate alternatives only after you confirm the current phase’s feasibility.
+
+🧱 System Overview
+Data Source: Replit Database key pattern: messageDraft:{id} → JSON object with fields:
+{
+  "id": "uuid",
+  "prospect_name": "string",
+  "article_title": "string",
+  "message_text": "string",
+  "status": "pending" | "approved" | "rejected" | "edited",
+  "rejection_reason": "string",
+  "created_at": "timestamp"
+}
+
+🧩 Frontend Requirements
+1. Route: Serve approval UI from /approval.
+2. UI Design: Render a responsive table showing all message drafts with status = "pending".
+Columns:
+* Prospect Name
+* Article Title
+* Message Preview (truncated message_text)
+* Actions: Approve / Edit / Reject
+Buttons & Behavior:
+* Approve: Updates status → approved, triggers Make.com webhook message_approved.
+* Edit: Opens modal (or inline field) to edit text. On save, update message_text, set status → edited, trigger webhook message_edited.
+* Reject: Opens modal with optional reason. On confirm, update status → rejected, save rejection_reason, trigger webhook message_rejected.
+Visual cues:
+* Pending 🟡
+* Approved ✅
+* Rejected ❌
+* Edited ✏️
+
+⚙️ Backend Requirements
+Backend Stack: Node.js + Express + Replit DB
+Endpoints:
+1. GET /api/message-drafts → return all drafts (optionally filter by status=pending)
+2. PATCH /api/message-drafts/:id → update status, message text, or rejection reason
+3. POST /api/webhook/:action → relay webhook payload to Make.com via fetch
+Webhook Environment Variables:
+* MAKE_WEBHOOK_APPROVE
+* MAKE_WEBHOOK_EDIT
+* MAKE_WEBHOOK_REJECT
+
+
+✅ Success Criteria
+* Reviewers can open /approval and manage all drafts in one page.
+* Every action (Approve/Edit/Reject) updates Replit DB and triggers the correct webhook.
+* No reliance on Supabase, WeWeb, or any external database/UI system.
+* All functionality runs inside one Replit project.
+* RAA confirms feasibility and reports any native limitations before closing the phase.  
