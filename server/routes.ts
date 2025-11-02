@@ -557,6 +557,94 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Content Delivery Endpoints
+  
+  // Manually trigger delivery for an approved message
+  app.post("/api/content-delivery/send/:draftId", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const draftId = req.params.draftId;
+      const userId = req.user.uid;
+      
+      // Verify user owns the draft
+      const draft = await storage.getMessageDraft(draftId, userId);
+      if (!draft) {
+        return res.status(404).json({ message: "Message draft not found" });
+      }
+      
+      if (draft.status !== 'approved') {
+        return res.status(400).json({ message: "Only approved drafts can be delivered" });
+      }
+      
+      // Trigger delivery via job queue
+      const { scheduleContentDelivery } = await import('./services/jobs');
+      const jobId = await scheduleContentDelivery(draftId);
+      
+      res.json({ 
+        message: "Delivery queued successfully",
+        jobId,
+        draftId 
+      });
+    } catch (error) {
+      console.error("Error triggering delivery:", error);
+      res.status(500).json({ message: "Failed to trigger delivery" });
+    }
+  });
+  
+  // Get delivery status for a message draft
+  app.get("/api/content-delivery/status/:draftId", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const draftId = req.params.draftId;
+      const userId = req.user.uid;
+      
+      // Verify user owns the draft
+      const draft = await storage.getMessageDraft(draftId, userId);
+      if (!draft) {
+        return res.status(404).json({ message: "Message draft not found" });
+      }
+      
+      // Get delivery records
+      const deliveries = await storage.getContentDeliveriesByDraft(draftId);
+      
+      // Get engagement logs
+      const engagementLogs = await storage.getEngagementLogsByContact(draft.contactId);
+      const draftEngagements = engagementLogs.filter(log => 
+        log.metadata && typeof log.metadata === 'object' && 
+        'messageDraftId' in log.metadata && 
+        log.metadata.messageDraftId === draftId
+      );
+      
+      res.json({
+        draftId,
+        contactId: draft.contactId,
+        deliveries,
+        engagements: draftEngagements,
+      });
+    } catch (error) {
+      console.error("Error fetching delivery status:", error);
+      res.status(500).json({ message: "Failed to fetch delivery status" });
+    }
+  });
+  
+  // Get all content deliveries (with optional filters)
+  app.get("/api/content-delivery/deliveries", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const userId = req.user.uid;
+      const { status, channel, limit = 50 } = req.query;
+      
+      // Get all deliveries for user's message drafts
+      const allDeliveries = await storage.getAllContentDeliveries(userId, {
+        status: status as string,
+        channel: channel as 'email' | 'sms',
+        limit: parseInt(limit as string),
+      });
+      
+      res.json(allDeliveries);
+    } catch (error) {
+      console.error("Error fetching deliveries:", error);
+      res.status(500).json({ message: "Failed to fetch deliveries" });
+    }
+  });
+
   // CSV Import endpoint
   app.post("/api/contacts/import-csv", verifyFirebaseToken, upload.single('file'), async (req: any, res) => {
     try {

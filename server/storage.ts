@@ -124,12 +124,27 @@ export interface IStorage {
   createMessageDrafts(drafts: InsertMessageDraft[]): Promise<MessageDraft[]>;
   getMessageDrafts(status?: string): Promise<MessageDraftWithDetails[]>;
   getMessageDraftById(id: string): Promise<MessageDraftWithDetails | undefined>;
+  getMessageDraft(id: string, userId: string): Promise<MessageDraftWithDetails | undefined>;
+  getApprovedMessageDrafts(): Promise<MessageDraftWithDetails[]>;
   updateMessageDraftStatus(id: string, status: string, userId: string, adminComments?: string): Promise<MessageDraft>;
   editMessageDraft(id: string, updates: { emailDraft?: string; smsDraft?: string; subjectLine1?: string; subjectLine2?: string; subjectLine3?: string }, userId: string): Promise<MessageDraft>;
+  
+  // Content Deliveries
+  createContentDelivery(delivery: InsertContentDelivery): Promise<ContentDelivery>;
+  getContentDeliveriesByDraft(messageDraftId: string): Promise<ContentDelivery[]>;
+  getAllContentDeliveries(userId: string, filters?: { status?: string; channel?: 'email' | 'sms'; limit?: number }): Promise<ContentDelivery[]>;
+  createDeliveryError(error: {
+    messageDraftId: string;
+    contactId: string;
+    errorType: string;
+    errorMessage: string;
+    attemptNumber: number;
+  }): Promise<void>;
   
   // Engagement Logs
   createEngagementLog(log: InsertEngagementLog): Promise<EngagementLog>;
   getEngagementLogs(contactId?: string): Promise<EngagementLog[]>;
+  getEngagementLogsByContact(contactId: string): Promise<EngagementLog[]>;
   
   // Helper methods
   getContactById(id: string): Promise<Contact | undefined>;
@@ -969,6 +984,131 @@ export class DatabaseStorage implements IStorage {
     return contactId
       ? await query.where(eq(engagementLogs.contactId, contactId))
       : await query;
+  }
+
+  async getEngagementLogsByContact(contactId: string): Promise<EngagementLog[]> {
+    return await db
+      .select()
+      .from(engagementLogs)
+      .where(eq(engagementLogs.contactId, contactId))
+      .orderBy(desc(engagementLogs.createdAt));
+  }
+
+  async getMessageDraft(id: string, userId: string): Promise<MessageDraftWithDetails | undefined> {
+    const results = await db
+      .select({
+        draft: messageDrafts,
+        contact: contacts,
+        evaluatedContent: evaluatedContent,
+        contentSuggestion: contentSuggestions,
+      })
+      .from(messageDrafts)
+      .innerJoin(contacts, eq(messageDrafts.contactId, contacts.id))
+      .innerJoin(evaluatedContent, eq(messageDrafts.evaluatedContentId, evaluatedContent.id))
+      .innerJoin(contentSuggestions, eq(evaluatedContent.contentId, contentSuggestions.id))
+      .where(and(eq(messageDrafts.id, id), eq(contacts.userId, userId)));
+
+    if (results.length === 0) return undefined;
+
+    const { draft, contact, evaluatedContent: evalContent, contentSuggestion } = results[0];
+    return {
+      ...draft,
+      contact,
+      evaluatedContent: {
+        ...evalContent,
+        content: contentSuggestion,
+        contact,
+      },
+    };
+  }
+
+  async getApprovedMessageDrafts(): Promise<MessageDraftWithDetails[]> {
+    const results = await db
+      .select({
+        draft: messageDrafts,
+        contact: contacts,
+        evaluatedContent: evaluatedContent,
+        contentSuggestion: contentSuggestions,
+      })
+      .from(messageDrafts)
+      .innerJoin(contacts, eq(messageDrafts.contactId, contacts.id))
+      .innerJoin(evaluatedContent, eq(messageDrafts.evaluatedContentId, evaluatedContent.id))
+      .innerJoin(contentSuggestions, eq(evaluatedContent.contentId, contentSuggestions.id))
+      .where(eq(messageDrafts.status, 'approved'))
+      .orderBy(desc(messageDrafts.approvedAt));
+
+    return results.map(({ draft, contact, evaluatedContent: evalContent, contentSuggestion }) => ({
+      ...draft,
+      contact,
+      evaluatedContent: {
+        ...evalContent,
+        content: contentSuggestion,
+        contact,
+      },
+    }));
+  }
+
+  async createContentDelivery(delivery: InsertContentDelivery): Promise<ContentDelivery> {
+    const [result] = await db
+      .insert(contentDeliveries)
+      .values(delivery)
+      .returning();
+    return result;
+  }
+
+  async getContentDeliveriesByDraft(messageDraftId: string): Promise<ContentDelivery[]> {
+    return await db
+      .select()
+      .from(contentDeliveries)
+      .where(eq(contentDeliveries.messageDraftId, messageDraftId))
+      .orderBy(desc(contentDeliveries.createdAt));
+  }
+
+  async getAllContentDeliveries(userId: string, filters?: { status?: string; channel?: 'email' | 'sms'; limit?: number }): Promise<ContentDelivery[]> {
+    let query = db
+      .select({
+        delivery: contentDeliveries,
+      })
+      .from(contentDeliveries)
+      .innerJoin(messageDrafts, eq(contentDeliveries.messageDraftId, messageDrafts.id))
+      .innerJoin(contacts, eq(messageDrafts.contactId, contacts.id))
+      .where(eq(contacts.userId, userId))
+      .orderBy(desc(contentDeliveries.createdAt));
+
+    if (filters?.status) {
+      query = query.where(eq(contentDeliveries.status, filters.status as any));
+    }
+
+    if (filters?.channel) {
+      query = query.where(eq(contentDeliveries.channel, filters.channel));
+    }
+
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+
+    const results = await query;
+    return results.map(r => r.delivery);
+  }
+
+  async createDeliveryError(error: {
+    messageDraftId: string;
+    contactId: string;
+    errorType: string;
+    errorMessage: string;
+    attemptNumber: number;
+  }): Promise<void> {
+    // Log the error to engagement logs for tracking
+    await this.createEngagementLog({
+      contactId: error.contactId,
+      eventType: 'delivery_error',
+      metadata: {
+        messageDraftId: error.messageDraftId,
+        errorType: error.errorType,
+        errorMessage: error.errorMessage,
+        attemptNumber: error.attemptNumber,
+      },
+    });
   }
 }
 
