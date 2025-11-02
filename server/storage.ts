@@ -10,6 +10,7 @@ import {
   messageDrafts,
   contentDeliveries,
   engagementLogs,
+  messageAnalytics,
   type User,
   type UpsertUser,
   type Contact,
@@ -34,6 +35,8 @@ import {
   type InsertContentDelivery,
   type EngagementLog,
   type InsertEngagementLog,
+  type MessageAnalytics,
+  type InsertMessageAnalytics,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, or, gte, lte, inArray, sql, count } from "drizzle-orm";
@@ -133,6 +136,8 @@ export interface IStorage {
   createContentDelivery(delivery: InsertContentDelivery): Promise<ContentDelivery>;
   getContentDeliveriesByDraft(messageDraftId: string): Promise<ContentDelivery[]>;
   getAllContentDeliveries(userId: string, filters?: { status?: string; channel?: 'email' | 'sms'; limit?: number }): Promise<ContentDelivery[]>;
+  findContentDeliveryByExternalId(externalId: string): Promise<ContentDelivery | undefined>;
+  updateContentDeliveryStatus(id: string, status: string): Promise<void>;
   createDeliveryError(error: {
     messageDraftId: string;
     contactId: string;
@@ -140,6 +145,12 @@ export interface IStorage {
     errorMessage: string;
     attemptNumber: number;
   }): Promise<void>;
+  
+  // Message Analytics
+  createMessageAnalytics(analytics: InsertMessageAnalytics): Promise<MessageAnalytics>;
+  getMessageAnalyticsById(id: string): Promise<MessageAnalytics | undefined>;
+  getMessageAnalyticsByDeliveryId(deliveryId: string): Promise<MessageAnalytics | undefined>;
+  updateMessageAnalytics(id: string, updates: Partial<MessageAnalytics>): Promise<void>;
   
   // Engagement Logs
   createEngagementLog(log: InsertEngagementLog): Promise<EngagementLog>;
@@ -1109,6 +1120,59 @@ export class DatabaseStorage implements IStorage {
         attemptNumber: error.attemptNumber,
       },
     });
+  }
+
+  async findContentDeliveryByExternalId(externalId: string): Promise<ContentDelivery | undefined> {
+    const [delivery] = await db
+      .select()
+      .from(contentDeliveries)
+      .where(eq(contentDeliveries.externalId, externalId));
+    return delivery;
+  }
+
+  async updateContentDeliveryStatus(id: string, status: string): Promise<void> {
+    await db
+      .update(contentDeliveries)
+      .set({ 
+        status: status as any,
+        updatedAt: new Date(),
+      })
+      .where(eq(contentDeliveries.id, id));
+  }
+
+  // Message Analytics methods
+  async createMessageAnalytics(analytics: InsertMessageAnalytics): Promise<MessageAnalytics> {
+    const [result] = await db
+      .insert(messageAnalytics)
+      .values(analytics)
+      .returning();
+    return result;
+  }
+
+  async getMessageAnalyticsById(id: string): Promise<MessageAnalytics | undefined> {
+    const [result] = await db
+      .select()
+      .from(messageAnalytics)
+      .where(eq(messageAnalytics.id, id));
+    return result;
+  }
+
+  async getMessageAnalyticsByDeliveryId(deliveryId: string): Promise<MessageAnalytics | undefined> {
+    const [result] = await db
+      .select()
+      .from(messageAnalytics)
+      .where(eq(messageAnalytics.deliveryId, deliveryId));
+    return result;
+  }
+
+  async updateMessageAnalytics(id: string, updates: Partial<MessageAnalytics>): Promise<void> {
+    await db
+      .update(messageAnalytics)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(messageAnalytics.id, id));
   }
 }
 
