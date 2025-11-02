@@ -1,0 +1,46 @@
+🧠 PHASE 6 — CRM + MESSAGE DELIVERY
+Goal: Automate delivery of approved outreach messages through Brevo. Outcome: Once a message is marked approved in the database, it is automatically queued, personalized, and scheduled for send—no human intervention required.
+
+⚙️ Prompt 8: Automate Message Delivery (For Make.com Scenario)
+Context for AI/Make Agent: You are building an automation that connects our Content Scout DB → Brevo CRM → Outbound Send Pipeline. The flow must be reliable, idempotent, and log all outcomes.
+
+Automation Logic (Step by Step)
+1. Trigger
+    * Watch database table: ApprovedMessages
+    * Condition: status = "approved"
+    * On new or updated row → run scenario
+2. Retrieve Contact
+    * Look up contact in Brevo using email
+    * If found → store contactId
+    * If not found → skip delivery and log to DeliveryErrors table with reason "Contact Not Found"
+3. Create Campaign
+    * Endpoint: POST https://api.brevo.com/v3/emailCampaigns
+    * Payload includes:
+        * name: “Content Scout – {{prospectName}} – {{articleTitle}}”
+        * subject: pulled from ApprovedMessages.subject
+        * htmlContent or textContent: from ApprovedMessages.message
+        * recipients: array containing the contact’s email
+        * sender: from BREVO_SENDER_NAME
+    * Set type = “classic”
+4. Schedule Send
+    * Retrieve next_optimal_send_time from DB (if available)
+    * If not available, default to 9 AM recipient local time next business day
+    * Endpoint: PUT https://api.brevo.com/v3/emailCampaigns/{id}/sendNow or /schedule depending on Brevo API option
+5. Error Handling / Fallback
+    * If API call fails → log to DeliveryErrors with:
+        * message_id
+        * prospect_email
+        * error_code
+        * timestamp
+    * Skip retries > 3 to prevent spam loops
+6. Success Logging
+    * On success, update DB record:
+        * status = “sent_scheduled”
+        * brevo_campaign_id
+        * scheduled_time
+    * Post event to DeliveryLog queue for analytics
+
+Security & Validation
+* All requests authenticate using BREVO_API_KEY (stored in Make.com secrets)
+* Sanitized HTML only; strip untrusted tags before sending
+* Rate-limit sends to Brevo to avoid exceeding API quotas

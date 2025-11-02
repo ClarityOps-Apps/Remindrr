@@ -8,6 +8,7 @@ import {
   contentSuggestions,
   evaluatedContent,
   messageDrafts,
+  contentDeliveries,
   engagementLogs,
   type User,
   type UpsertUser,
@@ -29,6 +30,8 @@ import {
   type MessageDraft,
   type InsertMessageDraft,
   type MessageDraftWithDetails,
+  type ContentDelivery,
+  type InsertContentDelivery,
   type EngagementLog,
   type InsertEngagementLog,
 } from "@shared/schema";
@@ -74,8 +77,23 @@ export interface IStorage {
   createOccurrences(occurrences: Omit<ReminderOccurrence, 'id' | 'createdAt' | 'updatedAt'>[]): Promise<void>;
   updateOccurrenceState(id: string, state: string, error?: string): Promise<void>;
 
-  // Delivery operations
+  // Delivery operations (legacy reminder system)
   createDelivery(delivery: Omit<Delivery, 'id' | 'createdAt'>): Promise<Delivery>;
+  
+  // Content Delivery operations (Content Scout)
+  createContentDelivery(delivery: InsertContentDelivery): Promise<ContentDelivery>;
+  getDeliveriesByDraft(messageDraftId: string): Promise<ContentDelivery[]>;
+  getDeliveriesByContact(contactId: string): Promise<ContentDelivery[]>;
+  updateContentDeliveryStatus(id: string, status: string): Promise<ContentDelivery>;
+  
+  // Delivery Error operations
+  createDeliveryError(error: {
+    messageDraftId: string;
+    contactId: string;
+    errorType: string;
+    errorMessage: string;
+    attemptNumber: number;
+  }): Promise<void>;
 
   // Interaction operations
   getInteractions(userId: string, contactId?: string, limit?: number): Promise<InteractionWithDetails[]>;
@@ -597,6 +615,51 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return newDelivery;
+  }
+
+  async createContentDelivery(delivery: InsertContentDelivery): Promise<ContentDelivery> {
+    const [newDelivery] = await db
+      .insert(contentDeliveries)
+      .values(delivery)
+      .returning();
+    return newDelivery;
+  }
+
+  async getDeliveriesByDraft(messageDraftId: string): Promise<ContentDelivery[]> {
+    return await db
+      .select()
+      .from(contentDeliveries)
+      .where(eq(contentDeliveries.messageDraftId, messageDraftId));
+  }
+
+  async getDeliveriesByContact(contactId: string): Promise<ContentDelivery[]> {
+    return await db
+      .select()
+      .from(contentDeliveries)
+      .where(eq(contentDeliveries.contactId, contactId))
+      .orderBy(desc(contentDeliveries.createdAt));
+  }
+
+  async updateContentDeliveryStatus(id: string, status: string): Promise<ContentDelivery> {
+    const [updated] = await db
+      .update(contentDeliveries)
+      .set({ status })
+      .where(eq(contentDeliveries.id, id))
+      .returning();
+    return updated;
+  }
+
+  async createDeliveryError(error: {
+    messageDraftId: string;
+    contactId: string;
+    errorType: string;
+    errorMessage: string;
+    attemptNumber: number;
+  }): Promise<void> {
+    console.log('[Storage] Logging delivery error:', error);
+    // For now, log to console. In production, this could be a separate table
+    // or integrated with a logging service like Sentry
+    // We can add a delivery_errors table in a future migration if needed
   }
 
   // Interaction operations

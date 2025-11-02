@@ -216,20 +216,36 @@ export const messageDrafts = pgTable("message_drafts", {
   index("message_drafts_status_idx").on(table.status),
 ]);
 
+// Content Scout Deliveries table - tracks actual email/SMS sends
+export const contentDeliveries = pgTable("content_deliveries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageDraftId: varchar("message_draft_id").notNull().references(() => messageDrafts.id, { onDelete: "cascade" }),
+  contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  channel: deliveryChannelEnum("channel").notNull(), // 'email' or 'sms'
+  status: varchar("status").notNull().default("pending"), // pending, sent, failed, bounced
+  scheduledFor: timestamp("scheduled_for"),
+  sentAt: timestamp("sent_at"),
+  externalId: text("external_id"), // Brevo message ID
+  metadata: jsonb("metadata"), // Additional tracking data
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("content_deliveries_draft_id_idx").on(table.messageDraftId),
+  index("content_deliveries_contact_id_idx").on(table.contactId),
+  index("content_deliveries_status_idx").on(table.status),
+]);
+
 // Engagement Logs table
 export const engagementLogs = pgTable("engagement_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  messageId: varchar("message_id").notNull().references(() => messageDrafts.id, { onDelete: "cascade" }),
   contactId: varchar("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
-  opened: boolean("opened").default(false),
-  clicked: boolean("clicked").default(false),
-  replied: boolean("replied").default(false),
-  engagementScore: integer("engagement_score"),
-  notes: text("notes"),
+  deliveryId: varchar("delivery_id").references(() => contentDeliveries.id, { onDelete: "cascade" }),
+  eventType: varchar("event_type").notNull(), // sent, opened, clicked, replied, bounced
+  metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => [
-  index("engagement_logs_message_id_idx").on(table.messageId),
   index("engagement_logs_contact_id_idx").on(table.contactId),
+  index("engagement_logs_delivery_id_idx").on(table.deliveryId),
+  index("engagement_logs_event_type_idx").on(table.eventType),
 ]);
 
 // Relations
@@ -323,6 +339,18 @@ export const messageDraftsRelations = relations(messageDrafts, ({ one, many }) =
     fields: [messageDrafts.evaluatedContentId],
     references: [evaluatedContent.id],
   }),
+  contentDeliveries: many(contentDeliveries),
+}));
+
+export const contentDeliveriesRelations = relations(contentDeliveries, ({ one, many }) => ({
+  messageDraft: one(messageDrafts, {
+    fields: [contentDeliveries.messageDraftId],
+    references: [messageDrafts.id],
+  }),
+  contact: one(contacts, {
+    fields: [contentDeliveries.contactId],
+    references: [contacts.id],
+  }),
   engagementLogs: many(engagementLogs),
 }));
 
@@ -331,9 +359,9 @@ export const engagementLogsRelations = relations(engagementLogs, ({ one }) => ({
     fields: [engagementLogs.contactId],
     references: [contacts.id],
   }),
-  messageDraft: one(messageDrafts, {
-    fields: [engagementLogs.messageId],
-    references: [messageDrafts.id],
+  delivery: one(contentDeliveries, {
+    fields: [engagementLogs.deliveryId],
+    references: [contentDeliveries.id],
   }),
 }));
 
@@ -380,6 +408,11 @@ export const insertMessageDraftSchema = createInsertSchema(messageDrafts).omit({
   updatedAt: true,
 });
 
+export const insertContentDeliverySchema = createInsertSchema(contentDeliveries).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertEngagementLogSchema = createInsertSchema(engagementLogs).omit({
   id: true,
   createdAt: true,
@@ -402,6 +435,8 @@ export type InsertEvaluatedContent = z.infer<typeof insertEvaluatedContentSchema
 export type EvaluatedContent = typeof evaluatedContent.$inferSelect;
 export type InsertMessageDraft = z.infer<typeof insertMessageDraftSchema>;
 export type MessageDraft = typeof messageDrafts.$inferSelect;
+export type InsertContentDelivery = z.infer<typeof insertContentDeliverySchema>;
+export type ContentDelivery = typeof contentDeliveries.$inferSelect;
 export type InsertEngagementLog = z.infer<typeof insertEngagementLogSchema>;
 export type EngagementLog = typeof engagementLogs.$inferSelect;
 
