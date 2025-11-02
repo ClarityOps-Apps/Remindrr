@@ -29,6 +29,10 @@ export const csvImportQueue = redisConnection ? new Queue('csvImport', {
   connection: redisConnection,
 }) : null;
 
+export const contentDeliveryQueue = redisConnection ? new Queue('contentDelivery', {
+  connection: redisConnection,
+}) : null;
+
 // Job types
 interface GenerateOccurrencesJobData {
   reminderId: string;
@@ -47,6 +51,14 @@ interface CSVImportJobData {
     linkedin_url?: string;
     website?: string;
   }>;
+}
+
+interface ContentDeliveryJobData {
+  messageDraftId: string;
+}
+
+interface ApprovedMessagesDispatcherJobData {
+  // Empty - this job scans for approved messages
 }
 
 // Generate occurrences for a reminder
@@ -92,6 +104,37 @@ export async function scheduleCSVImport(userId: string, csvData: CSVImportJobDat
   });
   
   return job.id;
+}
+
+// Schedule content delivery for an approved message draft
+export async function scheduleContentDelivery(messageDraftId: string) {
+  if (!contentDeliveryQueue) {
+    console.warn('Content delivery queue not available, processing synchronously');
+    return await handleContentDelivery({ messageDraftId });
+  }
+  
+  const job = await contentDeliveryQueue.add('content_delivery', { messageDraftId }, {
+    attempts: 5, // Email delivery gets more retries
+    backoff: {
+      type: 'exponential',
+      delay: 5000, // Longer delay between retries
+    },
+  });
+  
+  return job.id;
+}
+
+// Schedule approved messages dispatcher
+export async function scheduleApprovedMessagesDispatch() {
+  if (!contentDeliveryQueue) {
+    console.warn('Content delivery queue not available, skipping approved messages dispatch');
+    return;
+  }
+  
+  await contentDeliveryQueue.add('approved_messages_dispatcher', {}, {
+    repeat: { cron: '*/5 * * * *' }, // Every 5 minutes
+    attempts: 1,
+  });
 }
 
 // Generate reminder occurrences based on schedule
@@ -354,6 +397,56 @@ async function handleCSVImport(data: CSVImportJobData) {
   }
 }
 
+// Content Scout Delivery Handlers
+async function handleContentDelivery(data: ContentDeliveryJobData) {
+  try {
+    console.log(`[ContentDelivery] Processing delivery for draft ${data.messageDraftId}`);
+    
+    const { deliverApprovedMessage } = await import('./delivery');
+    const result = await deliverApprovedMessage(data.messageDraftId);
+    
+    if (!result.success) {
+      throw new Error(result.error || 'Delivery failed');
+    }
+    
+    console.log(`[ContentDelivery] Successfully delivered draft ${data.messageDraftId}, delivery ID: ${result.deliveryId}`);
+    return result;
+  } catch (error) {
+    console.error(`[ContentDelivery] Failed to deliver draft ${data.messageDraftId}:`, error);
+    throw error;
+  }
+}
+
+async function handleApprovedMessagesDispatcher() {
+  try {
+    console.log('[ContentDelivery] Starting approved messages dispatcher');
+    
+    // Find all approved message drafts that haven't been delivered yet
+    const approvedDrafts = await storage.getApprovedMessageDrafts();
+    console.log(`[ContentDelivery] Found ${approvedDrafts.length} approved drafts to process`);
+    
+    for (const draft of approvedDrafts) {
+      // Check if this draft has already been delivered
+      const existingDeliveries = await storage.getContentDeliveriesByDraft(draft.id);
+      const alreadyDelivered = existingDeliveries.some(d => d.status === 'sent' || d.status === 'delivered');
+      
+      if (alreadyDelivered) {
+        console.log(`[ContentDelivery] Draft ${draft.id} already delivered, skipping`);
+        continue;
+      }
+      
+      // Queue for delivery
+      console.log(`[ContentDelivery] Queueing draft ${draft.id} for delivery`);
+      await scheduleContentDelivery(draft.id);
+    }
+    
+    console.log('[ContentDelivery] Approved messages dispatcher completed');
+  } catch (error) {
+    console.error('[ContentDelivery] Approved messages dispatcher failed:', error);
+    throw error;
+  }
+}
+
 // Worker for CSV import (only if Redis is available)
 const csvImportWorker = redisConnection ? new Worker('csvImport', async (job: Job) => {
   const result = await handleCSVImport(job.data as CSVImportJobData);
@@ -373,6 +466,31 @@ if (csvImportWorker) {
   });
 }
 
+// Worker for Content Delivery (only if Redis is available)
+const contentDeliveryWorker = redisConnection ? new Worker('contentDelivery', async (job: Job) => {
+  switch (job.name) {
+    case 'content_delivery':
+      return await handleContentDelivery(job.data as ContentDeliveryJobData);
+    
+    case 'approved_messages_dispatcher':
+      await handleApprovedMessagesDispatcher();
+      break;
+  }
+}, {
+  connection: redisConnection,
+}) : null;
+
+// Content delivery worker error handling
+if (contentDeliveryWorker) {
+  contentDeliveryWorker.on('failed', (job, err) => {
+    console.error(`[ContentDelivery] Job ${job?.id} failed:`, err);
+  });
+
+  contentDeliveryWorker.on('completed', (job, result) => {
+    console.log(`[ContentDelivery] Job ${job?.id} completed:`, result);
+  });
+}
+
 // Error handling (only if worker exists)
 if (reminderWorker) {
   reminderWorker.on('failed', (job, err) => {
@@ -384,4 +502,4 @@ if (reminderWorker) {
   });
 }
 
-export { reminderWorker, csvImportWorker };
+export { reminderWorker, csvImportWorker, contentDeliveryWorker };
