@@ -27,6 +27,49 @@ const upload = multer({
   }
 });
 
+/**
+ * Trigger Make.com webhook for message draft events
+ */
+async function triggerWebhook(event: 'message_approved' | 'message_edited' | 'message_rejected', data: any) {
+  try {
+    const webhookUrls = {
+      message_approved: process.env.MAKE_WEBHOOK_APPROVE,
+      message_edited: process.env.MAKE_WEBHOOK_EDIT,
+      message_rejected: process.env.MAKE_WEBHOOK_REJECT,
+    };
+
+    const webhookUrl = webhookUrls[event];
+    
+    if (!webhookUrl) {
+      console.warn(`[Webhook] No webhook URL configured for event: ${event}`);
+      return;
+    }
+
+    console.log(`[Webhook] Triggering ${event} webhook`, { draftId: data.draftId });
+
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        event,
+        timestamp: new Date().toISOString(),
+        ...data,
+      }),
+    });
+
+    if (!response.ok) {
+      console.error(`[Webhook] Failed to trigger ${event}:`, response.statusText);
+    } else {
+      console.log(`[Webhook] ✅ Successfully triggered ${event} webhook`);
+    }
+  } catch (error) {
+    console.error(`[Webhook] Error triggering ${event}:`, error);
+    // Don't throw - webhook failures shouldn't break the main flow
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize Firebase Admin SDK
   initializeFirebaseAdmin();
@@ -441,17 +484,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Edit message draft (before approval)
+  app.patch("/api/message-drafts/:id", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const draftId = req.params.id;
+      const userId = req.user.uid;
+      const { emailDraft, smsDraft, subjectLine1, subjectLine2, subjectLine3 } = req.body;
+
+      const updates: any = {};
+      if (emailDraft !== undefined) updates.emailDraft = emailDraft;
+      if (smsDraft !== undefined) updates.smsDraft = smsDraft;
+      if (subjectLine1 !== undefined) updates.subjectLine1 = subjectLine1;
+      if (subjectLine2 !== undefined) updates.subjectLine2 = subjectLine2;
+      if (subjectLine3 !== undefined) updates.subjectLine3 = subjectLine3;
+
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ message: "No fields to update" });
+      }
+
+      const draft = await storage.editMessageDraft(draftId, updates, userId);
+      
+      // Trigger webhook for edit
+      await triggerWebhook('message_edited', {
+        draftId: draft.id,
+        contactId: draft.contactId,
+        editedBy: userId,
+        editedAt: new Date().toISOString(),
+      });
+
+      res.json(draft);
+    } catch (error) {
+      console.error("Error editing draft:", error);
+      res.status(500).json({ message: "Failed to edit draft" });
+    }
+  });
+
   // Update message draft status (approve/reject)
   app.patch("/api/message-drafts/:id/status", verifyFirebaseToken, async (req: any, res) => {
     try {
       const draftId = req.params.id;
+      const userId = req.user.uid;
       const { status, adminComments } = req.body;
       
       if (!status || !["draft", "approved", "rejected"].includes(status)) {
         return res.status(400).json({ message: "Valid status is required (draft, approved, rejected)" });
       }
 
-      const draft = await storage.updateMessageDraftStatus(draftId, status, adminComments);
+      const draft = await storage.updateMessageDraftStatus(draftId, status, userId, adminComments);
+      
+      // Trigger appropriate webhook based on status
+      if (status === 'approved') {
+        await triggerWebhook('message_approved', {
+          draftId: draft.id,
+          contactId: draft.contactId,
+          approvedBy: userId,
+          approvedAt: new Date().toISOString(),
+        });
+      } else if (status === 'rejected') {
+        await triggerWebhook('message_rejected', {
+          draftId: draft.id,
+          contactId: draft.contactId,
+          rejectedBy: userId,
+          rejectedAt: new Date().toISOString(),
+          reason: adminComments,
+        });
+      }
+
       res.json(draft);
     } catch (error) {
       console.error("Error updating draft status:", error);
