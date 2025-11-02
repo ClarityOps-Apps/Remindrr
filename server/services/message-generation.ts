@@ -56,6 +56,9 @@ export async function generateMessageDrafts(
           subjectLine2: messageDraft.subjectLines[1],
           subjectLine3: messageDraft.subjectLines[2],
           status: "draft",
+          // Preserve original AI-generated content for audit trail
+          originalEmailDraft: messageDraft.emailBody,
+          originalSmsDraft: messageDraft.smsBody,
         });
       } catch (error) {
         console.error(`[Message Gen] Failed to generate draft for evaluation ${evaluation.id}:`, error);
