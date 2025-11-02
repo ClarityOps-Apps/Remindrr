@@ -8,6 +8,8 @@ import { scheduleOccurrenceGeneration, generateOccurrences, scheduleCSVImport } 
 import { researchProspect, getResearchStatus } from "./services/research";
 import { evaluateContentForContact } from "./services/evaluation";
 import { generateMessageDrafts } from "./services/message-generation";
+import { handleBrevoWebhook } from "./services/brevo-webhooks";
+import { generatePerformanceInsights, updateMessageWithInsights } from "./services/ai-feedback";
 import { z } from "zod";
 import multer from "multer";
 import Papa from "papaparse";
@@ -1034,6 +1036,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         message: "Failed to send test notification", 
         error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // ============================================
+  // BREVO WEBHOOK ENDPOINTS (Phase 7)
+  // ============================================
+  
+  // Brevo webhook receiver (no auth - Brevo sends these directly)
+  app.post("/api/brevo/webhook", async (req, res) => {
+    try {
+      console.log("[BrevoWebhook] Received webhook event:", req.body.event);
+      
+      // Brevo sends webhook events as individual objects or arrays
+      const events = Array.isArray(req.body) ? req.body : [req.body];
+      
+      // Process each event
+      for (const event of events) {
+        await handleBrevoWebhook(event);
+      }
+      
+      res.status(200).json({ success: true });
+    } catch (error) {
+      console.error("[BrevoWebhook] Error processing webhook:", error);
+      res.status(500).json({ 
+        error: "Webhook processing failed",
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get analytics for a specific message draft
+  app.get("/api/analytics/message/:draftId", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const { draftId } = req.params;
+      
+      // Get message draft and verify user has access
+      const draft = await storage.getMessageDraft(draftId, req.user.id);
+      if (!draft) {
+        return res.status(404).json({ error: "Message draft not found" });
+      }
+      
+      // Get all deliveries for this message
+      const deliveries = await storage.getContentDeliveriesByDraft(draftId);
+      
+      // Get analytics for each delivery
+      const analytics = await Promise.all(
+        deliveries.map(d => storage.getMessageAnalyticsByDeliveryId(d.id))
+      );
+      
+      // Calculate aggregate metrics
+      const validAnalytics = analytics.filter(a => a !== undefined);
+      const totalDelivered = validAnalytics.filter(a => a.delivered).length;
+      const totalOpened = validAnalytics.filter(a => a.opened).length;
+      const totalClicked = validAnalytics.filter(a => a.clicked).length;
+      const totalReplied = validAnalytics.filter(a => a.replied).length;
+      
+      const aggregate = {
+        totalSent: deliveries.length,
+        totalDelivered,
+        totalOpened,
+        totalClicked,
+        totalReplied,
+        openRate: totalDelivered > 0 ? (totalOpened / totalDelivered) * 100 : 0,
+        clickRate: totalOpened > 0 ? (totalClicked / totalOpened) * 100 : 0,
+        replyRate: totalDelivered > 0 ? (totalReplied / totalDelivered) * 100 : 0,
+      };
+      
+      res.json({
+        draft,
+        deliveries,
+        analytics: validAnalytics,
+        aggregate,
+      });
+    } catch (error) {
+      console.error("[Analytics] Error fetching message analytics:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch analytics",
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Generate AI insights for a message draft
+  app.post("/api/analytics/insights/:draftId", verifyFirebaseToken, async (req: any, res) => {
+    try {
+      const { draftId } = req.params;
+      
+      // Get message draft and verify user has access
+      const draft = await storage.getMessageDraft(draftId, req.user.id);
+      if (!draft) {
+        return res.status(404).json({ error: "Message draft not found" });
+      }
+      
+      // Generate insights
+      const insights = await generatePerformanceInsights(draftId);
+      
+      // Update message analytics with insights
+      await updateMessageWithInsights(draftId);
+      
+      res.json({ insights });
+    } catch (error) {
+      console.error("[Analytics] Error generating insights:", error);
+      res.status(500).json({ 
+        error: "Failed to generate insights",
+        message: error instanceof Error ? error.message : 'Unknown error'
       });
     }
   });
