@@ -277,7 +277,7 @@ Audit Trail:
 
 3. Make.com receives webhook
    └─> Triggers automation workflows
-       ├─> Send approved drafts via Brevo/Twilio
+       ├─> Send approved drafts via Brevo (email + SMS)
        ├─> Log rejections to analytics
        └─> Send notifications to team
 ```
@@ -342,22 +342,36 @@ Audit Trail:
 
 ---
 
-## 🚀 Next Steps: Phase 6 - CRM Integration
+## 🚀 Next Steps: Phase 6 - CRM Integration (Brevo)
 
-Phase 6 will integrate Brevo (email) and Twilio (SMS) to send approved message drafts to prospects.
+Phase 6 will integrate Brevo for both email and SMS delivery of approved message drafts to prospects.
 
 **Planned Features:**
-1. Brevo email delivery for approved drafts
-2. Twilio SMS delivery for approved drafts
+1. Brevo email delivery for approved drafts via Transactional Email API
+2. Brevo SMS delivery for approved drafts via Transactional SMS API
 3. Delivery tracking and status monitoring
 4. Engagement tracking (opens, clicks, replies)
 5. Retry logic for failed deliveries
 6. Unsubscribe/opt-out handling
 
+**Brevo API Endpoints:**
+- Email: `POST https://api.brevo.com/v3/smtp/email`
+- SMS: `POST https://api.brevo.com/v3/transactionalSMS/sms`
+
 **Prerequisites:**
-- Brevo API key configured
-- Twilio credentials configured
-- Make.com webhook URLs configured (for Phase 5 integration)
+- `BREVO_API_KEY` - Brevo API key for authentication
+- `BREVO_SENDER_NAME` - Sender name (e.g., "ClarityOps")
+- `BREVO_SMS_SENDER` - Verified SMS sender number (e.g., "+1XXXXXXXXXX")
+- Make.com webhook URLs configured (Phase 5 integration - already complete)
+
+**Integration Flow:**
+1. When `message_approved` webhook fires, Make.com (or native backend service) will:
+   - Detect message type (email or SMS based on draft content)
+   - Route to appropriate Brevo API endpoint
+   - Track delivery status in `deliveries` table
+   - Log engagement events in `engagement_logs` table
+
+**Note:** All webhook logic from Phase 5 remains unchanged. The only difference is what happens after Make.com receives the webhook - it will now route to Brevo exclusively for both email and SMS delivery.
 
 ---
 
@@ -386,7 +400,7 @@ Phase 6 will integrate Brevo (email) and Twilio (SMS) to send approved message d
 
 ## ✅ Phase 5 Complete
 
-Phase 5 successfully implemented a production-ready approval queue system with comprehensive audit trails, inline editing, and Make.com webhook integration. The system is now ready for Phase 6 (CRM Integration) to begin sending approved drafts to prospects via Brevo and Twilio.
+Phase 5 successfully implemented a production-ready approval queue system with comprehensive audit trails, inline editing, and Make.com webhook integration. The system is now ready for Phase 6 (CRM Integration) to begin sending approved drafts to prospects via Brevo for both email and SMS delivery.
 
 **Total Implementation Time:** 1 session  
 **Files Created:** 2  
@@ -394,3 +408,29 @@ Phase 5 successfully implemented a production-ready approval queue system with c
 **New Database Fields:** 6  
 **New API Endpoints:** 1 (+ 1 modified)  
 **Webhook Events:** 3
+
+---
+
+## 📋 Amendment: Phase 5 → Phase 6 Transition Clarification
+
+**Important Updates Before Starting Phase 6:**
+
+1. ✅ **Brevo Exclusive Integration** - Use Brevo for both email AND SMS delivery (no Twilio)
+2. ✅ **Webhook Logic Unchanged** - All three webhook events (`message_approved`, `message_edited`, `message_rejected`) remain identical from Phase 5
+3. ✅ **Brevo Dual-Channel Support** - Brevo Transactional API handles both email and SMS through separate endpoints
+4. ✅ **Environment Variables Required:**
+   - `BREVO_API_KEY` - API authentication
+   - `BREVO_SENDER_NAME` - Sender display name (e.g., "ClarityOps")
+   - `BREVO_SMS_SENDER` - Verified phone number for SMS (e.g., "+1XXXXXXXXXX")
+5. ✅ **Replit-Native Architecture** - Continue using Replit's built-in PostgreSQL database (no Supabase or external DB dependencies)
+
+**Phase 6 Delivery Mechanism:**
+- Make.com (or native backend service) receives webhook → detects message type → routes to appropriate Brevo API:
+  - Email drafts → `POST https://api.brevo.com/v3/smtp/email`
+  - SMS drafts → `POST https://api.brevo.com/v3/transactionalSMS/sms`
+
+**System Remains Fully Self-Contained:**
+- All data in Replit PostgreSQL
+- All processing in Replit workflows
+- Brevo used only for final delivery (not storage)
+- Make.com webhooks optional (can implement native delivery in backend)
