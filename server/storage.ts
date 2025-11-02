@@ -106,7 +106,8 @@ export interface IStorage {
   createMessageDrafts(drafts: InsertMessageDraft[]): Promise<MessageDraft[]>;
   getMessageDrafts(status?: string): Promise<MessageDraftWithDetails[]>;
   getMessageDraftById(id: string): Promise<MessageDraftWithDetails | undefined>;
-  updateMessageDraftStatus(id: string, status: string, adminComments?: string): Promise<MessageDraft>;
+  updateMessageDraftStatus(id: string, status: string, userId: string, adminComments?: string): Promise<MessageDraft>;
+  editMessageDraft(id: string, updates: { emailDraft?: string; smsDraft?: string; subjectLine1?: string; subjectLine2?: string; subjectLine3?: string }, userId: string): Promise<MessageDraft>;
   
   // Engagement Logs
   createEngagementLog(log: InsertEngagementLog): Promise<EngagementLog>;
@@ -840,12 +841,47 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async updateMessageDraftStatus(id: string, status: string, adminComments?: string): Promise<MessageDraft> {
+  async updateMessageDraftStatus(id: string, status: string, userId: string, adminComments?: string): Promise<MessageDraft> {
+    const updateData: any = {
+      status: status as any,
+      adminComments,
+      updatedAt: new Date(),
+    };
+
+    // Add audit trail fields based on status
+    if (status === 'approved') {
+      updateData.approvedBy = userId;
+      updateData.approvedAt = new Date();
+    } else if (status === 'rejected') {
+      updateData.rejectedBy = userId;
+      updateData.rejectedAt = new Date();
+    }
+
+    const [result] = await db
+      .update(messageDrafts)
+      .set(updateData)
+      .where(eq(messageDrafts.id, id))
+      .returning();
+    return result;
+  }
+
+  async editMessageDraft(
+    id: string, 
+    updates: { 
+      emailDraft?: string; 
+      smsDraft?: string; 
+      subjectLine1?: string; 
+      subjectLine2?: string; 
+      subjectLine3?: string 
+    }, 
+    userId: string
+  ): Promise<MessageDraft> {
     const [result] = await db
       .update(messageDrafts)
       .set({
-        status: status as any,
-        adminComments,
+        ...updates,
+        editedBy: userId,
+        editedAt: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(messageDrafts.id, id))
